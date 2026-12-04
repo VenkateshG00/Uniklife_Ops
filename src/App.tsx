@@ -67,8 +67,15 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
 })
 
-function AuthGate({ children }: { children: React.ReactNode }) {
+// Keeps the Supabase auth listener alive for the whole app lifetime.
+// It must NOT live inside AuthGate: that unmounts on redirect to /login and
+// tears down the listener, so a fresh sign-in was never seen by the store.
+function AuthBootstrap() {
   useAuthInit()
+  return null
+}
+
+function AuthGate({ children }: { children: React.ReactNode }) {
   const { loading, initialized, isAuthenticated } = useAuthStore()
 
   if (!initialized || loading) {
@@ -92,6 +99,7 @@ export default function App() {
   return (
     <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
+      <AuthBootstrap />
       <BrowserRouter>
         <Routes>
           {/* Public */}

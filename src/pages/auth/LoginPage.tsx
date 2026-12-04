@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { supabase } from '../../lib/supabase'
+import { useAuthStore } from '../../stores/authStore'
 import { Zap, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
@@ -15,6 +16,7 @@ type FormValues = z.infer<typeof schema>
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const setSession = useAuthStore(s => s.setSession)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -26,16 +28,19 @@ export function LoginPage() {
   const onSubmit = async (values: FormValues) => {
     setLoading(true)
     setError('')
-    const { error: authError } = await supabase.auth.signInWithPassword({
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     })
     if (authError) {
       setError(authError.message)
       setLoading(false)
-    } else {
-      navigate('/', { replace: true })
+      return
     }
+    // Seed the store before navigating so AuthGate's first render already sees
+    // the session, instead of bouncing back to /login.
+    setSession(data.session)
+    navigate('/', { replace: true })
   }
 
   return (
