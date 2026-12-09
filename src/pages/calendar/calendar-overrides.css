@@ -109,11 +109,24 @@
 }
 
 .uniklife-calendar .rbc-event {
+  /* Phase 5 redesign: events render as a dot + label chip (CalendarEventChip)
+     rather than a solid color block, so the library's default blue fill is
+     overridden here instead of per-event in eventPropGetter. */
+  background-color: #f1f5f9; /* slate-100 */
+  color: var(--rbc-text);
   border-radius: 0.5rem;
   border: none;
   padding: 2px 6px;
   font-size: 0.75rem;
   box-shadow: none;
+}
+.dark .uniklife-calendar .rbc-event {
+  background-color: #334155; /* slate-700 */
+  color: var(--rbc-text-dark);
+}
+
+.uniklife-calendar .rbc-event:focus {
+  outline: none;
 }
 
 .uniklife-calendar .rbc-event.rbc-selected {
