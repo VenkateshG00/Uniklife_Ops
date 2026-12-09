@@ -1,7 +1,18 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Calendar as RBCalendar, dateFnsLocalizer, Views } from 'react-big-calendar'
-import withDragAndDrop, { type EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
+import withDragAndDropImport, { type EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
+
+// Vite's dev-time CJS->ESM interop double-wraps this specific subpath import
+// (verified against node_modules/.vite/deps output: it emits
+// `export default require_dragAndDrop()`, which is the raw `{ default: fn }`
+// exports object, not the unwrapped function) — so the default import is
+// sometimes the function and sometimes an object with a `.default` of it,
+// depending on dev vs. production bundling. Unwrap defensively either way.
+const withDragAndDrop = (
+  (withDragAndDropImport as unknown as { default?: typeof withDragAndDropImport }).default
+  ?? withDragAndDropImport
+)
 import { format, parse, startOfWeek, getDay } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import { Loader2, CalendarDays } from 'lucide-react'
