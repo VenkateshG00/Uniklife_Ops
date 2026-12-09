@@ -24,6 +24,7 @@ import { PlaceholderPage }         from './pages/PlaceholderPage'
 // Lazy-loaded pages
 const MastersPage           = React.lazy(() => import('./pages/masters/MastersPage').then(m => ({ default: m.MastersPage })))
 const EventsPage            = React.lazy(() => import('./pages/events/EventsPage').then(m => ({ default: m.EventsPage })))
+const CalendarPage          = React.lazy(() => import('./pages/calendar/CalendarPage').then(m => ({ default: m.CalendarPage })))
 const OperationsListPage    = React.lazy(() => import('./pages/operations/OperationsListPage').then(m => ({ default: m.OperationsListPage })))
 const EventControlCenter    = React.lazy(() => import('./pages/operations/EventControlCenter').then(m => ({ default: m.EventControlCenter })))
 const TourPnLPage           = React.lazy(() => import('./pages/operations/TourPnLPage').then(m => ({ default: m.TourPnLPage })))
@@ -191,7 +192,7 @@ export default function App() {
             {/* Rail destinations shipping in later phases. Phases 1-4 (Dashboard
                 Redesign, Dark Mode, Kanban Board, Global Search) are done;
                 these pick up the numbering from 5. */}
-            <Route path="calendar" element={<PlaceholderPage title="Calendar" subtitle="Events, task deadlines and shifts on one calendar." phase="Phase 5" />} />
+            <Route path="calendar" element={<CalendarPage />} />
             <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 6" />} />
             <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 7" />} />
             <Route path="hrms"     element={<PlaceholderPage title="HRMS"     subtitle="Staff attendance, shifts and leave." phase="Phase 8" />} />

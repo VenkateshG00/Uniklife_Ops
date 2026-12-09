@@ -1,0 +1,176 @@
+/*
+ * Scoped reskin of react-big-calendar's bundled CSS, imported only by
+ * CalendarPage.tsx. The library's default stylesheet is light-only
+ * (hard-coded #ddd/#fff/#eaf6ff etc.), so without this file the calendar
+ * looks broken under this app's `dark:` Tailwind class convention.
+ *
+ * Colors follow the brand ramp in tailwind.config.js / src/lib/tokens.ts
+ * rather than inventing a new palette.
+ */
+
+.uniklife-calendar {
+  --rbc-border: #e2e8f0;      /* slate-200 */
+  --rbc-border-dark: #334155; /* slate-700 */
+  --rbc-bg: #ffffff;
+  --rbc-bg-dark: #1e293b;     /* slate-800 */
+  --rbc-text: #0f172a;        /* slate-900 */
+  --rbc-text-dark: #f1f5f9;   /* slate-100 */
+  --rbc-muted: #64748b;       /* slate-500 */
+  --rbc-muted-dark: #94a3b8;  /* slate-400 */
+  --rbc-today: #eff6ff;       /* brand-50 */
+  --rbc-today-dark: #172554;  /* brand-950 */
+  --rbc-off-range-bg: #f8fafc;      /* slate-50 */
+  --rbc-off-range-bg-dark: #0f172a; /* slate-900 */
+
+  color: var(--rbc-text);
+}
+
+.dark .uniklife-calendar {
+  color: var(--rbc-text-dark);
+}
+
+.uniklife-calendar .rbc-calendar {
+  background: transparent;
+}
+
+.uniklife-calendar .rbc-off-range-bg {
+  background: var(--rbc-off-range-bg);
+}
+.dark .uniklife-calendar .rbc-off-range-bg {
+  background: var(--rbc-off-range-bg-dark);
+}
+
+.uniklife-calendar .rbc-off-range {
+  color: var(--rbc-muted);
+}
+.dark .uniklife-calendar .rbc-off-range {
+  color: var(--rbc-muted-dark);
+}
+
+.uniklife-calendar .rbc-today {
+  background-color: var(--rbc-today);
+}
+.dark .uniklife-calendar .rbc-today {
+  background-color: var(--rbc-today-dark);
+}
+
+.uniklife-calendar .rbc-header,
+.uniklife-calendar .rbc-time-header-content,
+.uniklife-calendar .rbc-time-content,
+.uniklife-calendar .rbc-month-view,
+.uniklife-calendar .rbc-month-row,
+.uniklife-calendar .rbc-day-bg + .rbc-day-bg,
+.uniklife-calendar .rbc-time-view,
+.uniklife-calendar .rbc-time-header.rbc-overflowing,
+.uniklife-calendar .rbc-timeslot-group,
+.uniklife-calendar .rbc-time-content > * + * > *,
+.uniklife-calendar .rbc-day-slot .rbc-time-slot,
+.uniklife-calendar .rbc-agenda-view table.rbc-agenda-table,
+.uniklife-calendar .rbc-agenda-view table.rbc-agenda-table tbody > tr > td,
+.uniklife-calendar .rbc-agenda-view table.rbc-agenda-table thead > tr > th,
+.uniklife-calendar .rbc-month-row + .rbc-month-row {
+  border-color: var(--rbc-border);
+}
+
+.dark .uniklife-calendar .rbc-header,
+.dark .uniklife-calendar .rbc-time-header-content,
+.dark .uniklife-calendar .rbc-time-content,
+.dark .uniklife-calendar .rbc-month-view,
+.dark .uniklife-calendar .rbc-month-row,
+.dark .uniklife-calendar .rbc-day-bg + .rbc-day-bg,
+.dark .uniklife-calendar .rbc-time-view,
+.dark .uniklife-calendar .rbc-time-header.rbc-overflowing,
+.dark .uniklife-calendar .rbc-timeslot-group,
+.dark .uniklife-calendar .rbc-time-content > * + * > *,
+.dark .uniklife-calendar .rbc-day-slot .rbc-time-slot,
+.dark .uniklife-calendar .rbc-agenda-view table.rbc-agenda-table,
+.dark .uniklife-calendar .rbc-agenda-view table.rbc-agenda-table tbody > tr > td,
+.dark .uniklife-calendar .rbc-agenda-view table.rbc-agenda-table thead > tr > th,
+.dark .uniklife-calendar .rbc-month-row + .rbc-month-row {
+  border-color: var(--rbc-border-dark);
+}
+
+.uniklife-calendar .rbc-header {
+  color: var(--rbc-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  padding: 0.5rem 0.25rem;
+}
+.dark .uniklife-calendar .rbc-header {
+  color: var(--rbc-muted-dark);
+}
+
+.uniklife-calendar .rbc-date-cell {
+  color: var(--rbc-text);
+}
+.dark .uniklife-calendar .rbc-date-cell {
+  color: var(--rbc-text-dark);
+}
+
+.uniklife-calendar .rbc-event {
+  border-radius: 0.5rem;
+  border: none;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  box-shadow: none;
+}
+
+.uniklife-calendar .rbc-event.rbc-selected {
+  box-shadow: 0 0 0 2px #2563eb inset; /* brand-600 */
+}
+
+.uniklife-calendar .rbc-event-label {
+  display: none;
+}
+
+.uniklife-calendar .rbc-show-more {
+  color: #2563eb; /* brand-600 */
+  background: transparent;
+}
+.dark .uniklife-calendar .rbc-show-more {
+  color: #60a5fa; /* brand-400 */
+}
+
+.uniklife-calendar .rbc-toolbar button {
+  color: var(--rbc-text);
+  border-color: var(--rbc-border);
+}
+.dark .uniklife-calendar .rbc-toolbar button {
+  color: var(--rbc-text-dark);
+  border-color: var(--rbc-border-dark);
+  background-color: var(--rbc-bg-dark);
+}
+
+.uniklife-calendar .rbc-toolbar button:hover {
+  background-color: #f1f5f9; /* slate-100 */
+}
+.dark .uniklife-calendar .rbc-toolbar button:hover {
+  background-color: #334155; /* slate-700 */
+}
+
+.uniklife-calendar .rbc-toolbar button.rbc-active {
+  background-color: #2563eb; /* brand-600 */
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.uniklife-calendar .rbc-agenda-view table.rbc-agenda-table {
+  color: var(--rbc-text);
+}
+.dark .uniklife-calendar .rbc-agenda-view table.rbc-agenda-table {
+  color: var(--rbc-text-dark);
+}
+
+.uniklife-calendar .rbc-agenda-date-cell,
+.uniklife-calendar .rbc-agenda-time-cell {
+  color: var(--rbc-muted);
+}
+.dark .uniklife-calendar .rbc-agenda-date-cell,
+.dark .uniklife-calendar .rbc-agenda-time-cell {
+  color: var(--rbc-muted-dark);
+}
+
+.uniklife-calendar .rbc-current-time-indicator {
+  background-color: #ef4444; /* status.danger */
+}
