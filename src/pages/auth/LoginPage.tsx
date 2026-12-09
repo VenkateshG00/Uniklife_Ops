@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,6 +17,9 @@ type FormValues = z.infer<typeof schema>
 export function LoginPage() {
   const navigate = useNavigate()
   const setSession = useAuthStore(s => s.setSession)
+  const uid = useId()
+  const emailId = `${uid}-email`
+  const passwordId = `${uid}-password`
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -61,9 +64,10 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="label text-slate-300">Email address</label>
+              <label htmlFor={emailId} className="label text-slate-300">Email address</label>
               <input
                 {...register('email')}
+                id={emailId}
                 type="email"
                 autoComplete="email"
                 placeholder="you@company.com"
@@ -77,10 +81,11 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label className="label text-slate-300">Password</label>
+              <label htmlFor={passwordId} className="label text-slate-300">Password</label>
               <div className="relative">
                 <input
                   {...register('password')}
+                  id={passwordId}
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   placeholder="••••••••"

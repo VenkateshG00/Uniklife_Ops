@@ -25,10 +25,10 @@ interface Props {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  pending:   'bg-amber-50 text-amber-700 border-amber-200',
-  approved:  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  rejected:  'bg-red-50 text-red-700 border-red-200',
-  cancelled: 'bg-slate-50 text-slate-500 border-slate-200',
+  pending:   'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+  approved:  'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+  rejected:  'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800',
+  cancelled: 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700',
 }
 
 const STATUS_ICONS: Record<string, typeof Clock> = {
@@ -99,13 +99,13 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
             {pending.length} Pending Approval{pending.length > 1 ? 's' : ''}
           </p>
           {pending.map((a: any) => (
-            <div key={a.id} className="border border-amber-200 bg-amber-50/50 rounded-lg p-4 space-y-2">
+            <div key={a.id} className="border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10 rounded-lg p-4 space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {a.description || a.category || 'Budget Item'}
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     {formatCurrency(Number(a.amount))} · by {(a as any).requester?.full_name || 'Unknown'} · {formatDateTime(a.requested_at)}
                   </p>
                 </div>
@@ -130,7 +130,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
                   <button
                     onClick={() => cancel.mutate(a.id)}
                     disabled={cancel.isPending}
-                    className="btn-sm bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium"
+                    className="btn-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium"
                   >
                     Cancel
                   </button>
@@ -143,7 +143,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
                     value={rejectReason}
                     onChange={e => setRejectReason(e.target.value)}
                     placeholder="Reason for rejection…"
-                    className="flex-1 text-xs border border-slate-200 rounded-lg px-3 py-1.5"
+                    className="flex-1 text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-1.5"
                   />
                   <button
                     onClick={() => handleReject(a.id)}
@@ -154,7 +154,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
                   </button>
                   <button
                     onClick={() => { setRejectId(null); setRejectReason('') }}
-                    className="btn-sm bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium"
+                    className="btn-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium"
                   >
                     Back
                   </button>
@@ -171,12 +171,12 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
       {!showRequestForm ? (
         <button
           onClick={() => setShowRequestForm(true)}
-          className="w-full text-xs font-medium text-brand-600 hover:text-brand-700 py-2 border border-dashed border-brand-300 rounded-lg hover:bg-brand-50 transition-colors"
+          className="w-full text-xs font-medium text-brand-600 hover:text-brand-700 py-2 border border-dashed border-brand-300 dark:border-brand-700 rounded-lg hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors"
         >
           + Request Budget Approval
         </button>
       ) : (
-        <div className="border border-brand-200 bg-brand-50/30 rounded-lg p-4 space-y-3">
+        <div className="border border-brand-200 dark:border-brand-800 bg-brand-50/30 dark:bg-brand-900/10 rounded-lg p-4 space-y-3">
           <p className="text-xs font-semibold text-brand-700 uppercase">New Approval Request</p>
           <select
             value={form.budget_item_id}
@@ -189,7 +189,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
                 description: item ? item.label : form.description,
               })
             }}
-            className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2"
+            className="w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"
           >
             <option value="">Link to budget item (optional)</option>
             {budgetItems.map((b: { id: string; label: string; planned_amount: number }) => (
@@ -202,12 +202,12 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
               onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
               type="number"
               placeholder="Amount"
-              className="text-xs border border-slate-200 rounded-lg px-3 py-2"
+              className="text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"
             />
             <select
               value={form.category}
               onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
-              className="text-xs border border-slate-200 rounded-lg px-3 py-2"
+              className="text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"
             >
               <option value="">Category</option>
               {CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -217,7 +217,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             placeholder="Description"
-            className="w-full text-xs border border-slate-200 rounded-lg px-3 py-2"
+            className="w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"
           />
           <div className="flex items-center gap-2">
             <button
@@ -229,7 +229,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
             </button>
             <button
               onClick={() => setShowRequestForm(false)}
-              className="btn-sm bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-3 py-1.5 text-xs font-medium"
+              className="btn-sm bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium"
             >
               Cancel
             </button>
@@ -242,7 +242,7 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
         <div>
           <button
             onClick={() => setShowHistory(!showHistory)}
-            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 font-medium"
+            className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 font-medium"
           >
             {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             Approval History ({resolved.length})
@@ -250,9 +250,9 @@ export function BudgetApprovalPanel({ eventId, isAdmin }: Props) {
           {showHistory && (
             <div className="mt-3 space-y-2">
               {resolved.map((a: any) => (
-                <div key={a.id} className="border border-slate-100 rounded-lg p-3 flex items-center justify-between gap-3">
+                <div key={a.id} className="border border-slate-100 dark:border-slate-700 rounded-lg p-3 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium text-slate-700">{a.description || a.category || 'Budget Item'}</p>
+                    <p className="text-xs font-medium text-slate-700 dark:text-slate-300">{a.description || a.category || 'Budget Item'}</p>
                     <p className="text-[10px] text-slate-400">
                       {formatCurrency(Number(a.amount))} · by {(a as any).requester?.full_name || 'Unknown'} · Resolved {a.resolved_at ? formatDateTime(a.resolved_at) : '—'}
                     </p>

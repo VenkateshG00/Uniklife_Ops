@@ -1,4 +1,5 @@
 import { cn } from '../../lib/utils'
+import { Activatable } from './Activatable'
 import type { LucideIcon } from 'lucide-react'
 
 interface KpiCardProps {
@@ -25,19 +26,20 @@ export function KpiCard({
   onClick,
 }: KpiCardProps) {
   return (
-    <div
+    <Activatable
+      onActivate={onClick}
+      label={`${label}: ${value}`}
       className={cn(
         'kpi-card',
         onClick && 'cursor-pointer card-hover',
         accent && `border-l-4 ${accent}`,
         className
       )}
-      onClick={onClick}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
-          <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">{label}</p>
-          <p className="text-3xl font-bold text-slate-900 mt-1">{value}</p>
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">{label}</p>
+          <p className="text-3xl font-bold text-slate-900 dark:text-slate-100 mt-1">{value}</p>
           {trend && (
             <p className={cn(
               'text-xs mt-1 font-medium',
@@ -53,6 +55,6 @@ export function KpiCard({
           </div>
         )}
       </div>
-    </div>
+    </Activatable>
   )
 }

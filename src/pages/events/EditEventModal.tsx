@@ -172,7 +172,7 @@ export function EditEventModal({ open, onClose, event }: Props) {
           <textarea id="description" {...register('description')} rows={3} className="input resize-none" />
         </F>
 
-        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
           <button type="button" onClick={onClose} className="btn btn-secondary">Cancel</button>
           <button type="submit" disabled={updateEvent.isPending} className="btn btn-primary px-6">
             {updateEvent.isPending

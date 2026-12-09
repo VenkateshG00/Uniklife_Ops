@@ -56,6 +56,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           approved_by?: string | null
@@ -90,6 +91,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "budget_approvals_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "budget_approvals_budget_item_id_fkey"
             columns: ["budget_item_id"]
             isOneToOne: false
@@ -117,6 +125,109 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "budget_approvals_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_channel_members: {
+        Row: {
+          channel_id: string
+          id: string
+          joined_at: string
+          organization_id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          id?: string
+          joined_at?: string
+          organization_id: string
+          profile_id: string
+        }
+        Update: {
+          channel_id?: string
+          id?: string
+          joined_at?: string
+          organization_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_channel_members_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_channel_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_channel_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_channels: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          organization_id: string
+          updated_at: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          organization_id: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          organization_id?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_channels_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_channels_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       event_activity_log: {
@@ -136,6 +247,7 @@ export type Database = {
           operation_plan_id: string | null
           organization_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id: string
@@ -232,6 +344,7 @@ export type Database = {
           start_date: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           campaign_name: string
           created_at?: string
@@ -309,6 +422,7 @@ export type Database = {
           ticket_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           checked_in?: boolean
           checked_in_at?: string | null
@@ -395,6 +509,7 @@ export type Database = {
           updated_at: string
           vendor_name: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_amount?: number
           approval_status?: string | null
@@ -506,6 +621,7 @@ export type Database = {
           venue_status: string
           venue_verified_qty: number
         }
+        ComputedFields: never
         Insert: {
           additional_approved_qty?: number
           additional_requested_qty?: number
@@ -660,6 +776,7 @@ export type Database = {
           setup_deadline: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget?: number | null
           created_at?: string
@@ -747,6 +864,7 @@ export type Database = {
           payment_type: string
           reference_no: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string | null
@@ -819,6 +937,7 @@ export type Database = {
           type: Database["public"]["Enums"]["revenue_adjustment_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -884,6 +1003,7 @@ export type Database = {
           tier_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -952,6 +1072,7 @@ export type Database = {
           role: string
           staff_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_in_at?: string | null
           created_at?: string
@@ -1016,46 +1137,69 @@ export type Database = {
         Row: {
           assigned_to_id: string | null
           category: string
+          category_id: string | null
+          close_requirements: Json | null
           completed_at: string | null
           created_at: string
           created_by: string
+          custom_field_values: NonNullable<Json>
           deadline: string | null
           delay_reason: string | null
+          deleted_at: string | null
+          deleted_by: string | null
           dependency_task_id: string | null
           description: string | null
           escalation_state: string
-          event_id: string
+          event_id: string | null
           id: string
           notes: string | null
           operation_plan_id: string | null
           organization_id: string
+          parent_task_id: string | null
           priority: Database["public"]["Enums"]["priority_level"]
+          project_id: string | null
+          project_seq: number | null
+          project_step_id: string | null
           proof_urls: string[]
+          repeated_template_id: string | null
           revised_estimate: string | null
+          stage_id: string | null
           start_time: string | null
           status: Database["public"]["Enums"]["task_status"]
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to_id?: string | null
           category?: string
+          category_id?: string | null
+          close_requirements?: Json | null
           completed_at?: string | null
           created_at?: string
           created_by: string
+          custom_field_values?: NonNullable<Json>
           deadline?: string | null
           delay_reason?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           dependency_task_id?: string | null
           description?: string | null
           escalation_state?: string
-          event_id: string
+          event_id?: string | null
           id?: string
           notes?: string | null
           operation_plan_id?: string | null
           organization_id: string
+          parent_task_id?: string | null
           priority?: Database["public"]["Enums"]["priority_level"]
+          project_id?: string | null
+          project_seq?: number | null
+          project_step_id?: string | null
           proof_urls?: string[]
+          repeated_template_id?: string | null
           revised_estimate?: string | null
+          stage_id?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           title: string
@@ -1064,22 +1208,33 @@ export type Database = {
         Update: {
           assigned_to_id?: string | null
           category?: string
+          category_id?: string | null
+          close_requirements?: Json | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
+          custom_field_values?: NonNullable<Json>
           deadline?: string | null
           delay_reason?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
           dependency_task_id?: string | null
           description?: string | null
           escalation_state?: string
-          event_id?: string
+          event_id?: string | null
           id?: string
           notes?: string | null
           operation_plan_id?: string | null
           organization_id?: string
+          parent_task_id?: string | null
           priority?: Database["public"]["Enums"]["priority_level"]
+          project_id?: string | null
+          project_seq?: number | null
+          project_step_id?: string | null
           proof_urls?: string[]
+          repeated_template_id?: string | null
           revised_estimate?: string | null
+          stage_id?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           title?: string
@@ -1094,8 +1249,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "event_tasks_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "task_categories"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "event_tasks_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_tasks_deleted_by_fkey"
+            columns: ["deleted_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1142,6 +1311,41 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "event_tasks_parent_task_id_fkey"
+            columns: ["parent_task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_tasks_project_step_id_fkey"
+            columns: ["project_step_id"]
+            isOneToOne: false
+            referencedRelation: "project_steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_tasks_repeated_template_id_fkey"
+            columns: ["repeated_template_id"]
+            isOneToOne: false
+            referencedRelation: "repeated_task_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_tasks_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "task_stages"
+            referencedColumns: ["id"]
+          },
         ]
       }
       event_tours: {
@@ -1156,6 +1360,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -1205,6 +1410,7 @@ export type Database = {
           target_event_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attendee_email?: string | null
           attendee_name: string
@@ -1298,6 +1504,7 @@ export type Database = {
           venue_address: string | null
           venue_name: string
         }
+        ComputedFields: never
         Insert: {
           budget?: number | null
           category?: string
@@ -1398,6 +1605,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -1462,6 +1670,7 @@ export type Database = {
           quantity: number
           reference_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id?: string | null
@@ -1538,6 +1747,7 @@ export type Database = {
           sku: string | null
           unit: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -1592,6 +1802,7 @@ export type Database = {
           organization_id: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string
@@ -1632,9 +1843,10 @@ export type Database = {
           is_system: boolean
           name: string
           organization_id: string | null
-          template_data: Json
+          template_data: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -1644,7 +1856,7 @@ export type Database = {
           is_system?: boolean
           name: string
           organization_id?: string | null
-          template_data?: Json
+          template_data?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -1656,7 +1868,7 @@ export type Database = {
           is_system?: boolean
           name?: string
           organization_id?: string | null
-          template_data?: Json
+          template_data?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -1682,16 +1894,17 @@ export type Database = {
           id: string
           logo_url: string | null
           name: string
-          settings: Json
+          settings: NonNullable<Json>
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           logo_url?: string | null
           name: string
-          settings?: Json
+          settings?: NonNullable<Json>
           slug: string
           updated_at?: string
         }
@@ -1700,7 +1913,7 @@ export type Database = {
           id?: string
           logo_url?: string | null
           name?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           slug?: string
           updated_at?: string
         }
@@ -1710,6 +1923,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          email: string | null
           full_name: string
           id: string
           is_active: boolean
@@ -1719,9 +1933,11 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          email?: string | null
           full_name: string
           id: string
           is_active?: boolean
@@ -1734,6 +1950,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          email?: string | null
           full_name?: string
           id?: string
           is_active?: boolean
@@ -1753,6 +1970,730 @@ export type Database = {
           },
         ]
       }
+      project_channel_reports: {
+        Row: {
+          created_at: string
+          days: number[]
+          id: string
+          is_enabled: boolean
+          last_sent_at: string | null
+          notification: string
+          notify_assignees: boolean
+          organization_id: string
+          project_id: string
+          report_type: string
+          send_at: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          days?: number[]
+          id?: string
+          is_enabled?: boolean
+          last_sent_at?: string | null
+          notification?: string
+          notify_assignees?: boolean
+          organization_id: string
+          project_id: string
+          report_type: string
+          send_at?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          days?: number[]
+          id?: string
+          is_enabled?: boolean
+          last_sent_at?: string | null
+          notification?: string
+          notify_assignees?: boolean
+          organization_id?: string
+          project_id?: string
+          report_type?: string
+          send_at?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_channel_reports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_channel_reports_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_custom_fields: {
+        Row: {
+          created_at: string
+          field_key: string
+          field_type: string
+          id: string
+          is_required: boolean
+          label: string
+          options: NonNullable<Json>
+          organization_id: string
+          project_id: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          field_key: string
+          field_type?: string
+          id?: string
+          is_required?: boolean
+          label: string
+          options?: NonNullable<Json>
+          organization_id: string
+          project_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          field_key?: string
+          field_type?: string
+          id?: string
+          is_required?: boolean
+          label?: string
+          options?: NonNullable<Json>
+          organization_id?: string
+          project_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_custom_fields_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_custom_fields_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_members: {
+        Row: {
+          added_at: string
+          id: string
+          organization_id: string
+          profile_id: string
+          project_id: string
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          id?: string
+          organization_id: string
+          profile_id: string
+          project_id: string
+          role?: string
+        }
+        Update: {
+          added_at?: string
+          id?: string
+          organization_id?: string
+          profile_id?: string
+          project_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_step_approvers: {
+        Row: {
+          approver_id: string
+          created_at: string
+          id: string
+          organization_id: string
+          step_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approver_id: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          step_id: string
+        }
+        Update: {
+          approver_id?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          step_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_step_approvers_approver_id_fkey"
+            columns: ["approver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_step_approvers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_step_approvers_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "project_steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_step_validation: {
+        Row: {
+          allow_multiple_photos: boolean
+          camera_only: boolean
+          close_attachment: string
+          close_comment: string
+          close_geo_location: string
+          close_image_capture: string
+          organization_id: string
+          step_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_multiple_photos?: boolean
+          camera_only?: boolean
+          close_attachment?: string
+          close_comment?: string
+          close_geo_location?: string
+          close_image_capture?: string
+          organization_id: string
+          step_id: string
+          updated_at?: string
+        }
+        Update: {
+          allow_multiple_photos?: boolean
+          camera_only?: boolean
+          close_attachment?: string
+          close_comment?: string
+          close_geo_location?: string
+          close_image_capture?: string
+          organization_id?: string
+          step_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_step_validation_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_step_validation_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: true
+            referencedRelation: "project_steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_steps: {
+        Row: {
+          allow_reopen: boolean
+          approval_on_entry: boolean
+          color: string
+          created_at: string
+          id: string
+          name: string
+          next_step_id: string | null
+          organization_id: string
+          override_validation: boolean
+          owner_id: string | null
+          owner_mode: string
+          pick_at_runtime: boolean
+          project_id: string
+          sort_order: number
+          time_limit_minutes: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_reopen?: boolean
+          approval_on_entry?: boolean
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          next_step_id?: string | null
+          organization_id: string
+          override_validation?: boolean
+          owner_id?: string | null
+          owner_mode?: string
+          pick_at_runtime?: boolean
+          project_id: string
+          sort_order?: number
+          time_limit_minutes?: number | null
+          updated_at?: string
+        }
+        Update: {
+          allow_reopen?: boolean
+          approval_on_entry?: boolean
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          next_step_id?: string | null
+          organization_id?: string
+          override_validation?: boolean
+          owner_id?: string | null
+          owner_mode?: string
+          pick_at_runtime?: boolean
+          project_id?: string
+          sort_order?: number
+          time_limit_minutes?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_steps_next_step_id_fkey"
+            columns: ["next_step_id"]
+            isOneToOne: false
+            referencedRelation: "project_steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_steps_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_steps_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_steps_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_templates: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          icon: string | null
+          id: string
+          is_system: boolean
+          name: string
+          organization_id: string | null
+          sort_order: number
+          steps: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_system?: boolean
+          name: string
+          organization_id?: string | null
+          sort_order?: number
+          steps?: NonNullable<Json>
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          is_system?: boolean
+          name?: string
+          organization_id?: string | null
+          sort_order?: number
+          steps?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_validation: {
+        Row: {
+          allow_multiple_photos: boolean
+          camera_only: boolean
+          close_attachment: string
+          close_comment: string
+          close_geo_location: string
+          close_image_capture: string
+          organization_id: string
+          project_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_multiple_photos?: boolean
+          camera_only?: boolean
+          close_attachment?: string
+          close_comment?: string
+          close_geo_location?: string
+          close_image_capture?: string
+          organization_id: string
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          allow_multiple_photos?: boolean
+          camera_only?: boolean
+          close_attachment?: string
+          close_comment?: string
+          close_geo_location?: string
+          close_image_capture?: string
+          organization_id?: string
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_validation_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_validation_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          archived_at: string | null
+          chat_channel_id: string | null
+          chat_enabled: boolean
+          code: string
+          color: string
+          created_at: string
+          created_by: string
+          description: string | null
+          event_id: string | null
+          id: string
+          name: string
+          organization_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          chat_channel_id?: string | null
+          chat_enabled?: boolean
+          code: string
+          color?: string
+          created_at?: string
+          created_by: string
+          description?: string | null
+          event_id?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          chat_channel_id?: string | null
+          chat_enabled?: boolean
+          code?: string
+          color?: string
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          event_id?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_chat_channel_id_fkey"
+            columns: ["chat_channel_id"]
+            isOneToOne: false
+            referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "projects_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repeated_task_runs: {
+        Row: {
+          generated_at: string
+          generated_task_id: string | null
+          id: string
+          organization_id: string
+          scheduled_for: string
+          skipped_reason: string | null
+          template_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          generated_at?: string
+          generated_task_id?: string | null
+          id?: string
+          organization_id: string
+          scheduled_for: string
+          skipped_reason?: string | null
+          template_id: string
+        }
+        Update: {
+          generated_at?: string
+          generated_task_id?: string | null
+          id?: string
+          organization_id?: string
+          scheduled_for?: string
+          skipped_reason?: string | null
+          template_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repeated_task_runs_generated_task_id_fkey"
+            columns: ["generated_task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeated_task_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeated_task_runs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "repeated_task_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repeated_task_templates: {
+        Row: {
+          assigned_to_id: string | null
+          category_id: string | null
+          create_time: string | null
+          created_at: string
+          created_by: string
+          day_of_month: number | null
+          description: string | null
+          due_mode: string | null
+          due_offset_hours: number | null
+          ends_on: string | null
+          event_id: string | null
+          frequency: string
+          id: string
+          interval_count: number
+          is_archived: boolean
+          last_generated_at: string | null
+          month_of_year: number | null
+          name: string
+          next_run_at: string | null
+          organization_id: string
+          priority: string
+          starts_on: string
+          updated_at: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to_id?: string | null
+          category_id?: string | null
+          create_time?: string | null
+          created_at?: string
+          created_by: string
+          day_of_month?: number | null
+          description?: string | null
+          due_mode?: string | null
+          due_offset_hours?: number | null
+          ends_on?: string | null
+          event_id?: string | null
+          frequency?: string
+          id?: string
+          interval_count?: number
+          is_archived?: boolean
+          last_generated_at?: string | null
+          month_of_year?: number | null
+          name: string
+          next_run_at?: string | null
+          organization_id: string
+          priority?: string
+          starts_on?: string
+          updated_at?: string
+          weekdays?: number[]
+        }
+        Update: {
+          assigned_to_id?: string | null
+          category_id?: string | null
+          create_time?: string | null
+          created_at?: string
+          created_by?: string
+          day_of_month?: number | null
+          description?: string | null
+          due_mode?: string | null
+          due_offset_hours?: number | null
+          ends_on?: string | null
+          event_id?: string | null
+          frequency?: string
+          id?: string
+          interval_count?: number
+          is_archived?: boolean
+          last_generated_at?: string | null
+          month_of_year?: number | null
+          name?: string
+          next_run_at?: string | null
+          organization_id?: string
+          priority?: string
+          starts_on?: string
+          updated_at?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repeated_task_templates_assigned_to_id_fkey"
+            columns: ["assigned_to_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeated_task_templates_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "task_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeated_task_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeated_task_templates_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "repeated_task_templates_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "repeated_task_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shortage_request_actions: {
         Row: {
           action_by: string
@@ -1763,6 +2704,7 @@ export type Database = {
           qty_change: number | null
           shortage_request_id: string
         }
+        ComputedFields: never
         Insert: {
           action_by: string
           action_type: string
@@ -1825,6 +2767,7 @@ export type Database = {
           status: Database["public"]["Enums"]["shortage_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           additional_qty_requested: number
           approved_qty?: number | null
@@ -1963,6 +2906,7 @@ export type Database = {
           role: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -2004,6 +2948,749 @@ export type Database = {
           },
         ]
       }
+      task_attachments: {
+        Row: {
+          captured_on_close: boolean
+          created_at: string
+          file_name: string
+          file_size: number | null
+          file_url: string
+          id: string
+          mime_type: string | null
+          organization_id: string
+          task_id: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          captured_on_close?: boolean
+          created_at?: string
+          file_name: string
+          file_size?: number | null
+          file_url: string
+          id?: string
+          mime_type?: string | null
+          organization_id: string
+          task_id: string
+          uploaded_by: string
+        }
+        Update: {
+          captured_on_close?: boolean
+          created_at?: string
+          file_name?: string
+          file_size?: number | null
+          file_url?: string
+          id?: string
+          mime_type?: string | null
+          organization_id?: string
+          task_id?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_attachments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_attachments_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_categories: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_system: boolean
+          name: string
+          organization_id: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_system?: boolean
+          name: string
+          organization_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_system?: boolean
+          name?: string
+          organization_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_categories_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_categories_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_checklist_items: {
+        Row: {
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string
+          id: string
+          is_done: boolean
+          organization_id: string
+          sort_order: number
+          task_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          id?: string
+          is_done?: boolean
+          organization_id: string
+          sort_order?: number
+          task_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          id?: string
+          is_done?: boolean
+          organization_id?: string
+          sort_order?: number
+          task_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_checklist_items_completed_by_fkey"
+            columns: ["completed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_checklist_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_checklist_items_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_comment_mentions: {
+        Row: {
+          comment_id: string
+          created_at: string
+          id: string
+          mentioned_id: string
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          id?: string
+          mentioned_id: string
+          organization_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          id?: string
+          mentioned_id?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_comment_mentions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "task_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comment_mentions_mentioned_id_fkey"
+            columns: ["mentioned_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comment_mentions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          is_internal: boolean
+          organization_id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          organization_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          organization_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_comments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_custom_fields: {
+        Row: {
+          created_at: string
+          field_key: string
+          field_type: string
+          id: string
+          is_required_on_close: boolean
+          label: string
+          options: NonNullable<Json>
+          organization_id: string
+          scope: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          field_key: string
+          field_type?: string
+          id?: string
+          is_required_on_close?: boolean
+          label: string
+          options?: NonNullable<Json>
+          organization_id: string
+          scope?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          field_key?: string
+          field_type?: string
+          id?: string
+          is_required_on_close?: boolean
+          label?: string
+          options?: NonNullable<Json>
+          organization_id?: string
+          scope?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_custom_fields_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_followers: {
+        Row: {
+          created_at: string
+          follower_id: string
+          id: string
+          organization_id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          follower_id: string
+          id?: string
+          organization_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          id?: string
+          organization_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_followers_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_followers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_followers_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_io_logs: {
+        Row: {
+          created_at: string
+          direction: string
+          file_name: string | null
+          id: string
+          info: string | null
+          organization_id: string
+          performed_by: string
+          row_count: number | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          direction: string
+          file_name?: string | null
+          id?: string
+          info?: string | null
+          organization_id: string
+          performed_by: string
+          row_count?: number | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          file_name?: string | null
+          id?: string
+          info?: string | null
+          organization_id?: string
+          performed_by?: string
+          row_count?: number | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_io_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_io_logs_performed_by_fkey"
+            columns: ["performed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_priorities: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          is_system: boolean
+          name: string
+          organization_id: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          name: string
+          organization_id: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          name?: string
+          organization_id?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_priorities_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_reminders: {
+        Row: {
+          channel: string
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          offset_minutes: number | null
+          organization_id: string
+          recipient_id: string | null
+          remind_at: string | null
+          sent_at: string | null
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          created_at?: string
+          created_by: string
+          id?: string
+          kind?: string
+          offset_minutes?: number | null
+          organization_id: string
+          recipient_id?: string | null
+          remind_at?: string | null
+          sent_at?: string | null
+          task_id: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          offset_minutes?: number | null
+          organization_id?: string
+          recipient_id?: string | null
+          remind_at?: string | null
+          sent_at?: string | null
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_reminders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reminders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reminders_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reminders_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_stage_approvers: {
+        Row: {
+          approver_id: string
+          created_at: string
+          id: string
+          organization_id: string
+          stage_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approver_id: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          stage_id: string
+        }
+        Update: {
+          approver_id?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          stage_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_stage_approvers_approver_id_fkey"
+            columns: ["approver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_stage_approvers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_stage_approvers_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "task_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_stages: {
+        Row: {
+          category: string
+          color: string
+          created_at: string
+          id: string
+          is_system: boolean
+          name: string
+          organization_id: string
+          requires_approval: boolean
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          color?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          name: string
+          organization_id: string
+          requires_approval?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          color?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          name?: string
+          organization_id?: string
+          requires_approval?: boolean
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_stages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_tag_links: {
+        Row: {
+          created_at: string
+          id: string
+          organization_id: string
+          tag_id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          organization_id: string
+          tag_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organization_id?: string
+          tag_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_tag_links_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_tag_links_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "task_tags"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_tag_links_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "event_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_tags: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          name: string
+          organization_id: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          organization_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_tags_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_tags_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_template_items: {
         Row: {
           category: string
@@ -2017,6 +3704,7 @@ export type Database = {
           template_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -2062,6 +3750,7 @@ export type Database = {
           program: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -2099,6 +3788,66 @@ export type Database = {
           },
         ]
       }
+      task_workspace_settings: {
+        Row: {
+          allow_reopen_closed: boolean
+          close_allow_multiple_photos: boolean
+          close_attachment: string
+          close_camera_only: boolean
+          close_comment: string
+          close_geo_location: string
+          close_image_capture: string
+          organization_id: string
+          repeat_due_mode: string
+          repeat_fallback: string
+          repeat_skip_on_holiday: boolean
+          repeat_skip_on_leave: boolean
+          repeat_skip_on_week_off: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_reopen_closed?: boolean
+          close_allow_multiple_photos?: boolean
+          close_attachment?: string
+          close_camera_only?: boolean
+          close_comment?: string
+          close_geo_location?: string
+          close_image_capture?: string
+          organization_id: string
+          repeat_due_mode?: string
+          repeat_fallback?: string
+          repeat_skip_on_holiday?: boolean
+          repeat_skip_on_leave?: boolean
+          repeat_skip_on_week_off?: boolean
+          updated_at?: string
+        }
+        Update: {
+          allow_reopen_closed?: boolean
+          close_allow_multiple_photos?: boolean
+          close_attachment?: string
+          close_camera_only?: boolean
+          close_comment?: string
+          close_geo_location?: string
+          close_image_capture?: string
+          organization_id?: string
+          repeat_due_mode?: string
+          repeat_fallback?: string
+          repeat_skip_on_holiday?: boolean
+          repeat_skip_on_leave?: boolean
+          repeat_skip_on_week_off?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_workspace_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tour_shared_costs: {
         Row: {
           amount: number
@@ -2112,6 +3861,7 @@ export type Database = {
           tour_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -2164,6 +3914,7 @@ export type Database = {
           phone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -2210,6 +3961,7 @@ export type Database = {
           shortage_items: number | null
           total_items: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -2244,8 +3996,8 @@ export type Database = {
             }
             Returns: undefined
           }
-      get_auth_org_id: { Args: never; Returns: string }
-      get_auth_role: { Args: never; Returns: string }
+      get_auth_org_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_auth_role: { Args: Record<PropertyKey, never>; Returns: string }
       log_event_activity: {
         Args: {
           p_action: string
@@ -2262,6 +4014,10 @@ export type Database = {
           p_plan_id: string
         }
         Returns: string
+      }
+      seed_task_workspace_defaults: {
+        Args: { p_org: string }
+        Returns: undefined
       }
     }
     Enums: {

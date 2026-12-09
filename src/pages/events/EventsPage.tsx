@@ -48,30 +48,35 @@ function EventRowMenu({ event, onEdit }: { event: Event; onEdit: () => void }) {
         onClick={handleOpen}
         className="btn btn-ghost btn-sm p-1.5"
         title="More options"
+        /* Named per row — a page of identical "More options" buttons is
+           barely more use than no label at all. */
+        aria-label={`More options for ${event.title}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
       >
-        <MoreVertical className="w-4 h-4" />
+        <MoreVertical className="w-4 h-4" aria-hidden="true" />
       </button>
       {open && (
         <div
           ref={panelRef}
-          className="fixed w-44 bg-white border border-slate-200 rounded-xl shadow-lg z-[200] py-1"
+          className="fixed w-44 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg z-[200] py-1"
           style={{ top: dropdownPos.top, right: dropdownPos.right }}
         >
           <button
             onClick={() => { setOpen(false); onEdit() }}
-            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <Pencil className="w-3.5 h-3.5 text-slate-400" /> Edit Event
           </button>
           {!confirmDelete ? (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+              className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete Event
             </button>
           ) : (
-            <div className="px-3 py-2 border-t border-red-100">
+            <div className="px-3 py-2 border-t border-red-100 dark:border-red-900/40">
               <p className="text-xs text-red-600 mb-2 font-medium">Move to cancelled?</p>
               <div className="flex gap-1.5">
                 <button
@@ -81,7 +86,7 @@ function EventRowMenu({ event, onEdit }: { event: Event; onEdit: () => void }) {
                 >Confirm</button>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className="flex-1 text-xs border border-slate-200 text-slate-600 rounded-lg py-1 hover:bg-slate-50"
+                  className="flex-1 text-xs border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 rounded-lg py-1 hover:bg-slate-50 dark:hover:bg-slate-800"
                 >Cancel</button>
               </div>
             </div>
@@ -123,7 +128,7 @@ export function EventsPage() {
               <button className="btn btn-secondary" onClick={() => setShowCancelled(true)}>
                 <ArchiveRestore className="w-4 h-4" />
                 Cancelled
-                <span className="ml-1 bg-slate-200 text-slate-600 text-xs font-bold px-1.5 py-0.5 rounded-full">
+                <span className="ml-1 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {cancelledEvents.length}
                 </span>
               </button>
@@ -143,7 +148,7 @@ export function EventsPage() {
         {!isLoading && activeEvents.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <Calendar className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No events yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No events yet</p>
             <p className="text-sm mt-1 mb-4">No events yet{isAdmin() ? ' — create the first one to start planning' : ''}</p>
             {isAdmin() && (
               <button className="btn btn-primary" onClick={() => setShowCreateEvent(true)}>
@@ -157,39 +162,39 @@ export function EventsPage() {
           <div className="card overflow-hidden table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Event</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Date</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Venue</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Attendees</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
-                  <th className="px-3 py-3" />
+                <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Event</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Date</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">Venue</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Attendees</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Status</th>
+                  <th className="px-3 py-3" aria-label="Actions" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                 {activeEvents.map(ev => (
-                  <tr key={ev.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-slate-900">{ev.title}</p>
-                      <p className="text-xs text-slate-400">{ev.category}</p>
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">{ev.title}</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">{ev.category}</p>
                     </td>
-                    <td className="px-3 py-3.5 text-slate-600 hidden md:table-cell">
+                    <td className="px-3 py-3.5 text-slate-600 dark:text-slate-400 hidden md:table-cell">
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5" /> {formatDate(ev.start_datetime)}
                       </span>
                     </td>
-                    <td className="px-3 py-3.5 text-slate-600 hidden lg:table-cell">
+                    <td className="px-3 py-3.5 text-slate-600 dark:text-slate-400 hidden lg:table-cell">
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" /> {ev.venue_name}
                       </span>
                     </td>
                     <td className="px-3 py-3.5">
-                      <span className="flex items-center gap-1 text-slate-700">
+                      <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
                         <Users className="w-3.5 h-3.5" /> {ev.expected_attendees}
                       </span>
                     </td>
                     <td className="px-3 py-3.5 hidden xl:table-cell">
-                      <span className="flex items-center gap-1 text-slate-600 text-xs">
+                      <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400 text-xs">
                         <UserCheck className="w-3.5 h-3.5 text-brand-400" />
                         {(ev as any).profiles?.full_name ?? <span className="text-slate-300 italic">Unassigned</span>}
                       </span>
@@ -259,23 +264,23 @@ export function EventsPage() {
       {/* Cancelled events panel */}
       {showCancelled && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700">
               <div>
-                <h2 className="font-bold text-slate-900">Cancelled Events</h2>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100">Cancelled Events</h2>
                 <p className="text-xs text-slate-400 mt-0.5">Restore to make them active again</p>
               </div>
               <button onClick={() => setShowCancelled(false)} className="btn btn-ghost btn-sm p-1.5">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="overflow-y-auto flex-1 divide-y divide-slate-50">
+            <div className="overflow-y-auto flex-1 divide-y divide-slate-50 dark:divide-slate-700">
               {cancelledEvents.length === 0 ? (
                 <p className="text-sm text-slate-400 text-center py-10">No cancelled events</p>
               ) : cancelledEvents.map(ev => (
                 <div key={ev.id} className="flex items-center gap-3 px-6 py-3.5">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-slate-700">{ev.title}</p>
+                    <p className="font-semibold text-slate-700 dark:text-slate-300">{ev.title}</p>
                     <p className="text-xs text-slate-400">{ev.category} · {formatDate(ev.start_datetime)}</p>
                   </div>
                   <button

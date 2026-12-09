@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -35,7 +35,7 @@ type ItemForm = z.infer<typeof itemSchema>
 const PRIORITIES: Priority[] = ['critical', 'high', 'medium', 'low']
 const STATUS_OPTIONS: ItemStatus[] = ['pending', 'packed', 'dispatched', 'at_venue', 'issue']
 
-function ItemRowMenu({ onEdit, onDelete, canDelete }: { item: EventChecklistItem; onEdit: () => void; onDelete: () => void; canDelete: boolean }) {
+function ItemRowMenu({ item, onEdit, onDelete, canDelete }: { item: EventChecklistItem; onEdit: () => void; onDelete: () => void; canDelete: boolean }) {
   const [open, setOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [pos, setPos] = useState({ top: 0, right: 0 })
@@ -63,14 +63,22 @@ function ItemRowMenu({ onEdit, onDelete, canDelete }: { item: EventChecklistItem
 
   return (
     <div>
-      <button ref={btnRef} onClick={toggle} className="btn btn-ghost btn-sm p-1.5" title="Options">
-        <MoreVertical className="w-4 h-4" />
+      <button
+        ref={btnRef}
+        onClick={toggle}
+        className="btn btn-ghost btn-sm p-1.5"
+        title="Options"
+        aria-label={`Options for ${item.name}`}
+        aria-expanded={open}
+        aria-haspopup="menu"
+      >
+        <MoreVertical className="w-4 h-4" aria-hidden="true" />
       </button>
       {open && (
-        <div ref={panelRef} className="fixed w-40 bg-white border border-slate-200 rounded-xl shadow-lg z-[200] py-1"
+        <div ref={panelRef} className="fixed w-40 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg z-[200] py-1"
           style={{ top: pos.top, right: pos.right }}>
           <button onClick={() => { setOpen(false); onEdit() }}
-            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
             <Pencil className="w-3.5 h-3.5 text-slate-400" /> Edit
           </button>
           {canDelete && (
@@ -86,7 +94,7 @@ function ItemRowMenu({ onEdit, onDelete, canDelete }: { item: EventChecklistItem
                   <button onClick={() => { onDelete(); setOpen(false) }}
                     className="flex-1 text-xs bg-red-500 text-white rounded-lg py-1 font-semibold">Yes</button>
                   <button onClick={() => setConfirmDelete(false)}
-                    className="flex-1 text-xs border border-slate-200 text-slate-600 rounded-lg py-1">No</button>
+                    className="flex-1 text-xs border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 rounded-lg py-1">No</button>
                 </div>
               </div>
             )
@@ -98,6 +106,7 @@ function ItemRowMenu({ onEdit, onDelete, canDelete }: { item: EventChecklistItem
 }
 
 export function ChecklistManagerPage() {
+  const uid = useId()
   const { id: planId } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -122,6 +131,15 @@ export function ChecklistManagerPage() {
   const uploadPhoto   = useUploadChecklistPhoto(planId ?? '')
   const removePhoto   = useRemoveChecklistPhoto(planId ?? '')
   const [lightbox, setLightbox] = useState<string | null>(null)
+
+  // The lightbox had no keyboard dismissal at all — the backdrop is a mouse
+  // affordance only, so Escape is what makes it reachable without one.
+  useEffect(() => {
+    if (!lightbox) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLightbox(null) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [lightbox])
 
   const { data: categories = [] } = useQuery({
     queryKey: ['material-categories'],
@@ -249,14 +267,14 @@ export function ChecklistManagerPage() {
         {items.length > 0 && (
           <div className="card p-4 flex items-center gap-4">
             <ClipboardList className="w-5 h-5 text-brand-500" />
-            <span className="text-sm font-semibold text-slate-700">{done} / {items.length} items done</span>
-            <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+            <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{done} / {items.length} items done</span>
+            <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
               <div
                 className="h-full bg-brand-500 rounded-full transition-all"
                 style={{ width: items.length ? `${Math.round(done/items.length*100)}%` : '0%' }}
               />
             </div>
-            <span className="text-sm font-bold text-slate-700">
+            <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
               {items.length ? Math.round(done/items.length*100) : 0}%
             </span>
           </div>
@@ -271,7 +289,7 @@ export function ChecklistManagerPage() {
         {!isLoading && items.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <ClipboardList className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No items yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No items yet</p>
             <p className="text-sm mt-1 mb-4">Add items this operation needs to prepare and track</p>
             <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
               <Plus className="w-4 h-4" /> Add First Item
@@ -283,23 +301,23 @@ export function ChecklistManagerPage() {
           <div className="card overflow-hidden table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Item</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Type</th>
-                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Qty</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
-                  <th className="px-3 py-3" />
+                <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Item</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Type</th>
+                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Qty</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Status</th>
+                  <th className="px-3 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                 {items.map(item => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2">
                         {item.is_critical && (
                           <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />
                         )}
-                        <span className="font-semibold text-slate-900">{item.name}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{item.name}</span>
                       </div>
                       <p className="text-xs text-slate-400">{item.priority} priority · {item.unit}</p>
                       {/* Photo strip */}
@@ -307,12 +325,19 @@ export function ChecklistManagerPage() {
                         <div className="flex gap-1.5 mt-1.5 flex-wrap">
                           {item.photo_urls!.map((url, i) => (
                             <div key={i} className="relative group">
-                              <img
-                                src={url}
-                                alt={`photo ${i + 1}`}
-                                className="w-10 h-10 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-90"
+                              <button
+                                type="button"
                                 onClick={() => setLightbox(url)}
-                              />
+                                aria-label={`View photo ${i + 1} of ${item.name}`}
+                                className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                              >
+                                {/* Decorative: the wrapping button carries the accessible name. */}
+                                <img
+                                  src={url}
+                                  alt=""
+                                  className="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-90"
+                                />
+                              </button>
                               {isAdmin() && (
                                 <button
                                   onClick={() => removePhoto.mutate({ itemId: item.id, photoUrl: url, currentUrls: item.photo_urls! })}
@@ -331,7 +356,7 @@ export function ChecklistManagerPage() {
                         {item.item_type === 'reusable' ? 'Return' : 'No Return'}
                       </span>
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono text-slate-700">
+                    <td className="px-3 py-3.5 text-right font-mono text-slate-700 dark:text-slate-300">
                       {item.packed_qty ?? 0}/{item.required_qty}
                     </td>
                     <td className="px-3 py-3.5">
@@ -346,7 +371,7 @@ export function ChecklistManagerPage() {
                               updateStatus.mutate({ id: item.id, status: newStatus, statusNote: issueNote[item.id] ?? '' })
                             }
                           }}
-                          className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-700 cursor-pointer hover:border-brand-300"
+                          className="text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer hover:border-brand-300"
                           disabled={updateStatus.isPending}
                         >
                           {STATUS_OPTIONS.map(s => (
@@ -400,10 +425,11 @@ export function ChecklistManagerPage() {
 
       <Modal open={showSaveTemplate} onClose={() => setShowSaveTemplate(false)} title="Save Checklist as Template" size="sm">
         <div className="space-y-4">
-          <p className="text-sm text-slate-500">{items.length} items will be saved. You can apply this template to future events.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{items.length} items will be saved. You can apply this template to future events.</p>
           <div>
-            <label className="label">Template Name *</label>
+            <label htmlFor={`${uid}-tpl-name`} className="label">Template Name *</label>
             <input
+              id={`${uid}-tpl-name`}
               className="input"
               placeholder="e.g. BOSS Corporate Event"
               value={tplName}
@@ -411,15 +437,16 @@ export function ChecklistManagerPage() {
             />
           </div>
           <div>
-            <label className="label">Event Category *</label>
+            <label htmlFor={`${uid}-tpl-category`} className="label">Event Category *</label>
             <input
+              id={`${uid}-tpl-category`}
               className="input"
               placeholder="e.g. Corporate, Wedding, Conference"
               value={tplCategory}
               onChange={e => setTplCategory(e.target.value)}
             />
           </div>
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={() => setShowSaveTemplate(false)} className="btn btn-secondary">Cancel</button>
             <button
               type="button"
@@ -453,33 +480,33 @@ export function ChecklistManagerPage() {
       <Modal open={showAdd} onClose={closeForm} title={editItem ? 'Edit Checklist Item' : 'Add Checklist Item'} size="md">
         <form onSubmit={handleSubmit(onAdd)} className="space-y-4">
           <div>
-            <label className="label">Item Name *</label>
-            <input {...register('name')} className={cn('input', errors.name && 'input-error')} placeholder="e.g. Projector, Chairs, Banners" />
+            <label htmlFor={`${uid}-item-name`} className="label">Item Name *</label>
+            <input id={`${uid}-item-name`} {...register('name')} className={cn('input', errors.name && 'input-error')} placeholder="e.g. Projector, Chairs, Banners" />
             {errors.name && <p className="error-msg">{errors.name.message}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Unit *</label>
-              <input {...register('unit')} className="input" placeholder="nos, unit, kg, etc." />
+              <label htmlFor={`${uid}-unit`} className="label">Unit *</label>
+              <input id={`${uid}-unit`} {...register('unit')} className="input" placeholder="nos, unit, kg, etc." />
             </div>
             <div>
-              <label className="label">Required Qty *</label>
-              <input type="number" min="1" {...register('required_qty')} className={cn('input', errors.required_qty && 'input-error')} />
+              <label htmlFor={`${uid}-qty`} className="label">Required Qty *</label>
+              <input id={`${uid}-qty`} type="number" min="1" {...register('required_qty')} className={cn('input', errors.required_qty && 'input-error')} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Type</label>
-              <select {...register('item_type')} className="input">
+              <label htmlFor={`${uid}-item-type`} className="label">Type</label>
+              <select id={`${uid}-item-type`} {...register('item_type')} className="input">
                 <option value="consumable">Consumable</option>
                 <option value="reusable">Reusable</option>
               </select>
             </div>
             <div>
-              <label className="label">Priority</label>
-              <select {...register('priority')} className="input">
+              <label htmlFor={`${uid}-priority`} className="label">Priority</label>
+              <select id={`${uid}-priority`} {...register('priority')} className="input">
                 {PRIORITIES.map(p => (
                   <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                 ))}
@@ -488,8 +515,8 @@ export function ChecklistManagerPage() {
           </div>
 
           <div>
-            <label className="label">Category *</label>
-            <select {...register('category_id')} className={cn('input', errors.category_id && 'input-error')}>
+            <label htmlFor={`${uid}-category`} className="label">Category *</label>
+            <select id={`${uid}-category`} {...register('category_id')} className={cn('input', errors.category_id && 'input-error')}>
               <option value="">— Select category —</option>
               {categories.map(c => (
                 <option key={c.id} value={c.id}>{c.name}</option>
@@ -500,15 +527,15 @@ export function ChecklistManagerPage() {
 
           <div className="flex items-center gap-3">
             <input type="checkbox" id="is_critical" {...register('is_critical')} className="w-4 h-4 accent-brand-600" />
-            <label htmlFor="is_critical" className="text-sm font-semibold text-slate-700">Mark as Critical</label>
+            <label htmlFor="is_critical" className="text-sm font-semibold text-slate-700 dark:text-slate-300">Mark as Critical</label>
           </div>
 
           <div>
-            <label className="label">Notes (optional)</label>
-            <textarea {...register('notes')} rows={2} className="input resize-none" placeholder="Any special instructions…" />
+            <label htmlFor={`${uid}-notes`} className="label">Notes (optional)</label>
+            <textarea id={`${uid}-notes`} {...register('notes')} rows={2} className="input resize-none" placeholder="Any special instructions…" />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={closeForm} className="btn btn-secondary">Cancel</button>
             <button type="submit" disabled={saving} className="btn btn-primary px-6">
               {saving
@@ -521,11 +548,12 @@ export function ChecklistManagerPage() {
 
       {/* Photo lightbox */}
       {lightbox && (
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- click-to-dismiss backdrop; keyboard users dismiss with Escape (above) or the focusable X button inside. Making an overlay focusable adds a meaningless tab stop.
         <div
           className="fixed inset-0 z-[300] flex items-center justify-center bg-black/80 p-4"
           onClick={() => setLightbox(null)}
         >
-          <img src={lightbox} alt="Photo" className="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" />
+          <img src={lightbox} alt="Checklist item attachment, enlarged" className="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" />
           <button
             onClick={() => setLightbox(null)}
             className="absolute top-4 right-4 w-9 h-9 bg-white/20 rounded-full flex items-center justify-center text-white hover:bg-white/40"

@@ -5,17 +5,23 @@ export default {
   theme: {
     extend: {
       colors: {
+        // The one primary ramp. Single hue, monotonic, 50→950.
+        // Previously 50–600 were indigo and 700–900 jumped to navy, so every
+        // hover:bg-brand-700 was a hue shift rather than a darkening. It also
+        // had no 950, which dark mode needs.
+        // Use brand-* only — raw blue-* is banned by lint.
         brand: {
-          50:  '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#1e3a8a',
-          800: '#1e3268',
-          900: '#172554',
+          50:  '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#60a5fa',
+          500: '#3b82f6',
+          600: '#2563eb',
+          700: '#1d4ed8',
+          800: '#1e40af',
+          900: '#1e3a8a',
+          950: '#172554',
         },
         accent: {
           50:  '#faf5ff',
@@ -59,10 +65,12 @@ export default {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite',
         'fade-in': 'fadeIn 0.2s ease-out',
         'slide-in': 'slideIn 0.25s ease-out',
+        'slide-in-right': 'slideInRight 0.2s ease-out',
       },
       keyframes: {
         fadeIn: { from: { opacity: 0 }, to: { opacity: 1 } },
         slideIn: { from: { transform: 'translateX(-8px)', opacity: 0 }, to: { transform: 'translateX(0)', opacity: 1 } },
+        slideInRight: { from: { transform: 'translateX(100%)' }, to: { transform: 'translateX(0)' } },
       },
     },
   },

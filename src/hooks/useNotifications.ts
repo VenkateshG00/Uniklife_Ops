@@ -41,10 +41,15 @@ export function useNotifications() {
           .eq('status', 'pending')
           .limit(20),
 
+        // The task queries below intentionally do NOT filter `parent_task_id`.
+        // Lists hide sub-tasks behind their parent, but an overdue or newly
+        // assigned sub-task is real work someone has to act on — filtering it
+        // out here would make it invisible rather than merely nested.
         supabase
           .from('event_tasks')
           .select('id, title, operation_plan_id, event_operation_plans(events(title))')
           .eq('organization_id', orgId)
+          .is('deleted_at', null)
           .in('status', ['pending', 'in_progress'])
           .not('deadline', 'is', null)
           .lt('deadline', new Date().toISOString())
@@ -56,6 +61,7 @@ export function useNotifications() {
               .from('event_tasks')
               .select('id, title, operation_plan_id, event_operation_plans(events(title))')
               .eq('organization_id', orgId)
+              .is('deleted_at', null)
               .eq('assigned_to_id', userId)
               .eq('status', 'pending')
               .gte('created_at', since48h)
@@ -68,6 +74,7 @@ export function useNotifications() {
               .from('event_tasks')
               .select('id, title, operation_plan_id, event_operation_plans(events(title))')
               .eq('organization_id', orgId)
+              .is('deleted_at', null)
               .eq('assigned_to_id', userId)
               .gte('updated_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
               .lt('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Plus, Trash2, Edit3, X, Check, Loader2,
   IndianRupee, TrendingUp, TrendingDown, Minus, Download,
@@ -12,7 +12,7 @@ import type { BudgetCategory, EventBudgetItem, GstType } from '../../types'
 import { GST_RATES } from '../../types'
 
 const CATEGORIES: { key: BudgetCategory; label: string; color: string }[] = [
-  { key: 'ad_spend',           label: 'Ad Spend',            color: 'bg-blue-500' },
+  { key: 'ad_spend',           label: 'Ad Spend',            color: 'bg-brand-500' },
   { key: 'venue_facilities',   label: 'Venue & Facilities',  color: 'bg-purple-500' },
   { key: 'travel_stay',        label: 'Travel & Stay',       color: 'bg-amber-500' },
   { key: 'gifts_merchandise',  label: 'Gifts & Merch',       color: 'bg-pink-500' },
@@ -54,24 +54,24 @@ function BudgetSummaryBar({ planned, actual, gst }: { planned: number; actual: n
         <div>
           <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">Budget vs Actual</p>
           <div className="flex items-baseline gap-3 mt-1">
-            <span className="text-lg font-bold text-slate-900">{formatCurrency(actual)}</span>
+            <span className="text-lg font-bold text-slate-900 dark:text-slate-100">{formatCurrency(actual)}</span>
             <span className="text-sm text-slate-400">of {formatCurrency(planned)}</span>
           </div>
           {gst > 0 && (
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               + GST {formatCurrency(gst)} = <span className="font-semibold">{formatCurrency(actual + gst)}</span>
             </p>
           )}
         </div>
         <div className={cn(
           'flex items-center gap-1 text-sm font-semibold px-2.5 py-1 rounded-full',
-          over ? 'bg-red-50 text-red-600' : actual === 0 ? 'bg-slate-50 text-slate-500' : 'bg-emerald-50 text-emerald-600'
+          over ? 'bg-red-50 dark:bg-red-900/20 text-red-600' : actual === 0 ? 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400' : 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600'
         )}>
           {over ? <TrendingUp className="w-3.5 h-3.5" /> : actual === 0 ? <Minus className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
           {over ? `Over by ${formatCurrency(actual - planned)}` : planned > 0 ? `${Math.round(100 - pct)}% remaining` : 'No budget set'}
         </div>
       </div>
-      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+      <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
         <div
           className={cn('h-full rounded-full transition-all', over ? 'bg-red-500' : 'bg-brand-500')}
           style={{ width: `${Math.min(pct, 100)}%` }}
@@ -99,15 +99,15 @@ function CategoryBreakdown({ items }: { items: EventBudgetItem[] }) {
         <div key={cat.key} className="card p-3 space-y-1.5">
           <div className="flex items-center gap-2">
             <div className={cn('w-2.5 h-2.5 rounded-full', cat.color)} />
-            <span className="text-xs font-semibold text-slate-700">{cat.label}</span>
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{cat.label}</span>
           </div>
-          <p className="text-sm font-bold text-slate-900">{formatCurrency(cat.actual)}</p>
+          <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{formatCurrency(cat.actual)}</p>
           <div className="flex items-center justify-between text-[10px] text-slate-400">
             <span>Planned: {formatCurrency(cat.planned)}</span>
             <span>{totalActual > 0 ? Math.round((cat.actual / totalActual) * 100) : 0}%</span>
           </div>
           {cat.planned > 0 && (
-            <div className="h-1 bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-1 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
               <div
                 className={cn('h-full rounded-full', cat.actual > cat.planned ? 'bg-red-400' : 'bg-brand-400')}
                 style={{ width: `${Math.min((cat.actual / cat.planned) * 100, 100)}%` }}
@@ -130,6 +130,9 @@ const emptyForm = {
 const APPROVAL_THRESHOLD = 10000
 
 export function BudgetPanel({ eventId, isAdmin }: Props) {
+  // Scopes field ids to this instance — the panel is embedded per event, so
+  // hardcoded ids would collide and bind a label to the wrong input.
+  const uid = useId()
   const { data: items = [], isLoading, isError, refetch } = useBudgetItems(eventId)
   const createItem = useCreateBudgetItem(eventId)
   const updateItem = useUpdateBudgetItem(eventId)
@@ -245,8 +248,8 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
           className={cn(
             'w-full flex items-center justify-between px-4 py-2.5 rounded-lg border text-sm transition-colors',
             showPendingOnly
-              ? 'bg-amber-50 border-amber-300 text-amber-800'
-              : 'bg-amber-50/50 border-amber-200 text-amber-700 hover:bg-amber-50'
+              ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300'
+              : 'bg-amber-50/50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20'
           )}
         >
           <span className="flex items-center gap-2">
@@ -267,7 +270,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
             onClick={() => setFilterCat('all')}
             className={cn(
               'px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
-              filterCat === 'all' ? 'bg-brand-600 text-white' : 'text-slate-500 hover:bg-slate-100'
+              filterCat === 'all' ? 'bg-brand-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
             )}
           >
             All ({items.length})
@@ -281,7 +284,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                 onClick={() => setFilterCat(cat.key)}
                 className={cn(
                   'px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
-                  filterCat === cat.key ? 'bg-brand-600 text-white' : 'text-slate-500 hover:bg-slate-100'
+                  filterCat === cat.key ? 'bg-brand-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                 )}
               >
                 {cat.label} ({count})
@@ -327,15 +330,16 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
 
       {/* Add/Edit form */}
       {showForm && (
-        <div className="card p-4 border-2 border-brand-200 space-y-3">
+        <div className="card p-4 border-2 border-brand-200 dark:border-brand-800 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">{editingId ? 'Edit Budget Item' : 'New Budget Item'}</h3>
-            <button onClick={cancelForm} className="text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">{editingId ? 'Edit Budget Item' : 'New Budget Item'}</h3>
+            <button onClick={cancelForm} aria-label="Close budget item form" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"><X className="w-4 h-4" aria-hidden="true" /></button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Label *</label>
+              <label htmlFor={`${uid}-label`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Label *</label>
               <input
+                id={`${uid}-label`}
                 value={form.label}
                 onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
                 placeholder="e.g. Hall Rent, Meta Campaign"
@@ -343,8 +347,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Category</label>
+              <label htmlFor={`${uid}-category`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Category</label>
               <select
+                id={`${uid}-category`}
                 value={form.category}
                 onChange={e => setForm(f => ({ ...f, category: e.target.value as BudgetCategory }))}
                 className="input w-full"
@@ -353,8 +358,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Planned Amount (₹)</label>
+              <label htmlFor={`${uid}-planned`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Planned Amount (₹)</label>
               <input
+                id={`${uid}-planned`}
                 type="number"
                 min={0}
                 value={form.planned_amount || ''}
@@ -364,8 +370,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Actual Amount (₹)</label>
+              <label htmlFor={`${uid}-actual`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Actual Amount (₹)</label>
               <input
+                id={`${uid}-actual`}
                 type="number"
                 min={0}
                 value={form.actual_amount || ''}
@@ -375,8 +382,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Qty</label>
+              <label htmlFor={`${uid}-qty`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Qty</label>
               <input
+                id={`${uid}-qty`}
                 type="number"
                 min={1}
                 value={form.qty}
@@ -385,12 +393,12 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div className="flex items-end gap-4 pb-1">
-              <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={form.is_reusable}
                   onChange={e => setForm(f => ({ ...f, is_reusable: e.target.checked }))}
-                  className="rounded border-slate-300"
+                  className="rounded border-slate-300 dark:border-slate-600"
                 />
                 Reusable item
               </label>
@@ -398,8 +406,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">GST Rate %</label>
+              <label htmlFor={`${uid}-gst-rate`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">GST Rate %</label>
               <select
+                id={`${uid}-gst-rate`}
                 value={form.gst_rate}
                 onChange={e => { const rate = Number(e.target.value); setForm(f => ({ ...f, gst_rate: rate, ...(rate === 0 ? { gst_type: 'none' as GstType } : f.gst_type === 'none' ? { gst_type: 'cgst_sgst' as GstType } : {}) })) }}
                 className="input w-full"
@@ -408,8 +417,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">GST Type</label>
+              <label htmlFor={`${uid}-gst-type`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">GST Type</label>
               <select
+                id={`${uid}-gst-type`}
                 value={form.gst_type}
                 onChange={e => { const t = e.target.value as GstType; setForm(f => ({ ...f, gst_type: t, ...(t === 'none' ? { gst_rate: 0 } : {}) })) }}
                 className="input w-full"
@@ -421,8 +431,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">HSN/SAC Code</label>
+              <label htmlFor={`${uid}-hsn`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">HSN/SAC Code</label>
               <input
+                id={`${uid}-hsn`}
                 value={form.hsn_code}
                 onChange={e => setForm(f => ({ ...f, hsn_code: e.target.value }))}
                 placeholder="e.g. 9983"
@@ -432,8 +443,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Description</label>
+              <label htmlFor={`${uid}-description`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Description</label>
               <input
+                id={`${uid}-description`}
                 value={form.description}
                 onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 placeholder="e.g. 10×8 banner for stage backdrop"
@@ -441,8 +453,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Vendor</label>
+              <label htmlFor={`${uid}-vendor`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Vendor</label>
               <input
+                id={`${uid}-vendor`}
                 value={form.vendor_name}
                 onChange={e => setForm(f => ({ ...f, vendor_name: e.target.value }))}
                 placeholder="e.g. PrintShop India"
@@ -452,8 +465,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Receipt URL</label>
+              <label htmlFor={`${uid}-receipt`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Receipt URL</label>
               <input
+                id={`${uid}-receipt`}
                 value={form.receipt_url}
                 onChange={e => setForm(f => ({ ...f, receipt_url: e.target.value }))}
                 placeholder="Link to receipt or invoice"
@@ -461,8 +475,9 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-500 mb-1 block">Notes</label>
+              <label htmlFor={`${uid}-notes`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Notes</label>
               <input
+                id={`${uid}-notes`}
                 value={form.notes}
                 onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                 placeholder="Optional notes"
@@ -471,7 +486,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
             </div>
           </div>
           {needsApproval && !editingId && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-400">
               <ShieldCheck className="w-4 h-4 shrink-0" />
               Items ≥ {formatCurrency(APPROVAL_THRESHOLD)} require manager approval before they take effect.
             </div>
@@ -504,7 +519,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
         <div className="card overflow-hidden table-scroll">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+              <tr className="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wide">
                 <th className="text-left px-4 py-2.5">Item</th>
                 <th className="text-left px-4 py-2.5 hidden md:table-cell">Category</th>
                 <th className="text-right px-4 py-2.5">Planned</th>
@@ -514,23 +529,23 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                 <th className="text-center px-4 py-2.5 w-20">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
               {filtered.map(item => {
                 const cat = CATEGORY_MAP[item.category]
                 const variance = Number(item.planned_amount) - Number(item.actual_amount)
                 const gst = calcGst(item)
                 return (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-slate-800">{item.label}</span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">{item.label}</span>
                         {item.approval_status === 'pending' && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
                             <Clock className="w-2.5 h-2.5" /> Pending
                           </span>
                         )}
                         {item.approval_status === 'rejected' && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800">
                             <XCircle className="w-2.5 h-2.5" /> Rejected
                           </span>
                         )}
@@ -542,25 +557,25 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                         </span>
                         {item.qty > 1 && <span>Qty: {item.qty}</span>}
                         {item.is_reusable && <span className="text-teal-600 font-medium">Reusable</span>}
-                        {item.hsn_code && <span className="text-slate-500">HSN: {item.hsn_code}</span>}
+                        {item.hsn_code && <span className="text-slate-500 dark:text-slate-400">HSN: {item.hsn_code}</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
-                      <span className="flex items-center gap-1.5 text-xs text-slate-600">
+                      <span className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                         <span className={cn('w-2 h-2 rounded-full', cat?.color ?? 'bg-slate-400')} />
                         {cat?.label ?? item.category}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-700 tabular-nums">
+                    <td className="px-4 py-3 text-right font-medium text-slate-700 dark:text-slate-300 tabular-nums">
                       {formatCurrency(Number(item.planned_amount))}
                     </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-900 tabular-nums">
+                    <td className="px-4 py-3 text-right font-medium text-slate-900 dark:text-slate-100 tabular-nums">
                       {formatCurrency(Number(item.actual_amount))}
                     </td>
                     <td className="px-4 py-3 text-right hidden md:table-cell">
                       {gst.total > 0 ? (
                         <div>
-                          <span className="font-medium text-slate-700 tabular-nums">{formatCurrency(gst.total)}</span>
+                          <span className="font-medium text-slate-700 dark:text-slate-300 tabular-nums">{formatCurrency(gst.total)}</span>
                           <p className="text-[10px] text-slate-400">{gst.label}</p>
                         </div>
                       ) : (
@@ -586,7 +601,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                                   onChange={e => setRejectReason(e.target.value)}
                                   placeholder="Reason"
                                   className="input text-xs py-1 px-2 w-24"
-                                  autoFocus
+                                  ref={el => el?.focus()}
                                 />
                                 <button
                                   onClick={() => { if (!rejectReason.trim()) return; rejectItem.mutate({ id: approval.id, reason: rejectReason }); setRejectingId(null); setRejectReason('') }}
@@ -596,10 +611,11 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                                   <Check className="w-3 h-3" />
                                 </button>
                                 <button
+                                  aria-label="Cancel rejection"
                                   onClick={() => { setRejectingId(null); setRejectReason('') }}
-                                  className="p-1 rounded bg-slate-200 text-slate-600 hover:bg-slate-300"
+                                  className="p-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-600"
                                 >
-                                  <X className="w-3 h-3" />
+                                  <X className="w-3 h-3" aria-hidden="true" />
                                 </button>
                               </div>
                             )
@@ -608,14 +624,14 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                             <>
                               <button
                                 onClick={() => approveItem.mutate(approval.id)}
-                                className="p-1.5 rounded-lg hover:bg-emerald-50 text-emerald-500 hover:text-emerald-700 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-emerald-500 hover:text-emerald-700 transition-colors"
                                 title="Approve"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 onClick={() => setRejectingId(approval.id)}
-                                className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 hover:text-red-600 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-400 hover:text-red-600 transition-colors"
                                 title="Reject"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
@@ -625,7 +641,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                         })()}
                         <button
                           onClick={() => startEdit(item)}
-                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-brand-600 transition-colors"
+                          className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 hover:text-brand-600 transition-colors"
                           title="Edit"
                           aria-label="Edit budget item"
                         >
@@ -634,7 +650,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                         {isAdmin && (
                           <button
                             onClick={() => { if (confirm('Remove this budget item?')) deleteItem.mutate(item.id) }}
-                            className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-slate-400 hover:text-red-600 transition-colors"
                             title="Delete"
                             aria-label="Delete budget item"
                           >
@@ -648,15 +664,15 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
               })}
             </tbody>
             <tfoot>
-              <tr className="bg-slate-50 font-semibold text-sm">
-                <td className="px-4 py-2.5 text-slate-700" colSpan={2}>Total ({filtered.length} items)</td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
+              <tr className="bg-slate-50 dark:bg-slate-800 font-semibold text-sm">
+                <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300" colSpan={2}>Total ({filtered.length} items)</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-slate-700 dark:text-slate-300">
                   {formatCurrency(filtered.reduce((s, i) => s + Number(i.planned_amount), 0))}
                 </td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-slate-900">
+                <td className="px-4 py-2.5 text-right tabular-nums text-slate-900 dark:text-slate-100">
                   {formatCurrency(filtered.reduce((s, i) => s + Number(i.actual_amount), 0))}
                 </td>
-                <td className="px-4 py-2.5 text-right tabular-nums hidden md:table-cell text-slate-700">
+                <td className="px-4 py-2.5 text-right tabular-nums hidden md:table-cell text-slate-700 dark:text-slate-300">
                   {formatCurrency(filtered.reduce((s, i) => s + calcGst(i).total, 0))}
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums hidden md:table-cell">
@@ -665,7 +681,7 @@ export function BudgetPanel({ eventId, isAdmin }: Props) {
                     return <span className={v < 0 ? 'text-red-600' : 'text-emerald-600'}>{v > 0 ? '+' : ''}{formatCurrency(v)}</span>
                   })()}
                 </td>
-                <td />
+                <td aria-label="Actions" />
               </tr>
             </tfoot>
           </table>

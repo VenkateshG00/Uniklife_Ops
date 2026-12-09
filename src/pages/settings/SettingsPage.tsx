@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -41,6 +41,8 @@ const companySchema = z.object({
 type CompanyForm = z.infer<typeof companySchema>
 
 export function SettingsPage() {
+  // Scopes field ids to this instance so labels bind to the right control.
+  const uid = useId()
   const { profile, setProfile, signOut } = useAuthStore()
   const { isAdmin } = useRole()
   const [profileSaved,  setProfileSaved]  = useState(false)
@@ -169,22 +171,22 @@ export function SettingsPage() {
               <User className="w-4 h-4 text-brand-600" />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">Profile</h2>
+              <h2 className="font-bold text-slate-900 dark:text-slate-100">Profile</h2>
               <p className="text-xs text-slate-400">Update your name, phone and job title</p>
             </div>
           </div>
 
           {/* Avatar + role badge */}
-          <div className="flex items-center gap-4 mb-5 p-4 bg-slate-50 rounded-xl">
+          <div className="flex items-center gap-4 mb-5 p-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
             <div className="w-14 h-14 rounded-2xl bg-brand-600 flex items-center justify-center text-white text-2xl font-bold shrink-0">
               {profile.full_name?.charAt(0) ?? 'U'}
             </div>
             <div>
-              <p className="font-bold text-slate-900">{profile.full_name}</p>
+              <p className="font-bold text-slate-900 dark:text-slate-100">{profile.full_name}</p>
               {profile.job_title && (
                 <p className="text-xs text-brand-600 font-medium">{profile.job_title}</p>
               )}
-              <p className="text-sm text-slate-500 flex items-center gap-1.5 mt-0.5">
+              <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
                 <Mail className="w-3.5 h-3.5" />{authEmail || '—'}
               </p>
               <span className="badge badge-inprogress mt-1">
@@ -195,19 +197,21 @@ export function SettingsPage() {
 
           <form onSubmit={profileForm.handleSubmit(onSaveProfile)} className="space-y-4">
             <div>
-              <label className="label">Full Name *</label>
-              <input {...profileForm.register('full_name')} className="input" />
+              <label htmlFor={`${uid}-full-name`} className="label">Full Name *</label>
+              <input {...profileForm.register('full_name')} id={`${uid}-full-name`} autoComplete="name" className="input" />
               {profileForm.formState.errors.full_name && (
                 <p className="text-red-500 text-xs mt-1">{profileForm.formState.errors.full_name.message}</p>
               )}
             </div>
             <div>
-              <label className="label flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5" /> Job Title
+              <label htmlFor={`${uid}-job-title`} className="label flex items-center gap-1.5">
+                <Briefcase className="w-3.5 h-3.5" aria-hidden="true" /> Job Title
                 <span className="text-slate-400 font-normal">(optional)</span>
               </label>
               <input
                 {...profileForm.register('job_title')}
+                id={`${uid}-job-title`}
+                autoComplete="organization-title"
                 className="input"
                 placeholder="e.g. Operations Manager, CEO, Finance Head"
               />
@@ -216,16 +220,16 @@ export function SettingsPage() {
               </p>
             </div>
             <div>
-              <label className="label flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5" /> Phone
+              <label htmlFor={`${uid}-phone`} className="label flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5" aria-hidden="true" /> Phone
                 <span className="text-slate-400 font-normal">(optional)</span>
               </label>
-              <input {...profileForm.register('phone')} type="tel" className="input" placeholder="+91 98765 43210" />
+              <input {...profileForm.register('phone')} id={`${uid}-phone`} type="tel" autoComplete="tel" className="input" placeholder="+91 98765 43210" />
             </div>
             <div className="flex justify-end pt-1">
               <button type="submit" disabled={profileForm.formState.isSubmitting} className="btn btn-primary">
                 {profileForm.formState.isSubmitting
-                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Saving…</>
                   : profileSaved
                     ? <><Check className="w-4 h-4" /> Saved</>
                     : 'Save Changes'}
@@ -242,7 +246,7 @@ export function SettingsPage() {
                 <Building2 className="w-4 h-4 text-amber-600" />
               </div>
               <div>
-                <h2 className="font-bold text-slate-900">Company Details</h2>
+                <h2 className="font-bold text-slate-900 dark:text-slate-100">Company Details</h2>
                 <p className="text-xs text-slate-400">Used in PDF exports and reports</p>
               </div>
             </div>
@@ -251,30 +255,32 @@ export function SettingsPage() {
 
               {/* Logo preview */}
               {companyForm.watch('logo_url') && (
-                <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700">
                   <img
                     src={companyForm.watch('logo_url')}
                     alt="Company logo"
                     className="h-10 object-contain rounded"
                     onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
                   />
-                  <span className="text-xs text-slate-500">Logo preview</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Logo preview</span>
                 </div>
               )}
 
               <div>
-                <label className="label">Company Name *</label>
-                <input {...companyForm.register('name')} className="input" placeholder="UnikScan Events Pvt. Ltd." />
+                <label htmlFor={`${uid}-company-name`} className="label">Company Name *</label>
+                <input {...companyForm.register('name')} id={`${uid}-company-name`} autoComplete="organization" className="input" placeholder="UnikScan Events Pvt. Ltd." />
                 {companyForm.formState.errors.name && (
                   <p className="text-red-500 text-xs mt-1">{companyForm.formState.errors.name.message}</p>
                 )}
               </div>
               <div>
-                <label className="label flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5" /> Logo URL
+                <label htmlFor={`${uid}-logo-url`} className="label flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" /> Logo URL
                 </label>
                 <input
                   {...companyForm.register('logo_url')}
+                  id={`${uid}-logo-url`}
+                  type="url"
                   className="input"
                   placeholder="https://your-cdn.com/logo.png"
                 />
@@ -282,11 +288,13 @@ export function SettingsPage() {
               </div>
 
               <div>
-                <label className="label flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5" /> Address
+                <label htmlFor={`${uid}-address`} className="label flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Address
                 </label>
                 <textarea
                   {...companyForm.register('address')}
+                  id={`${uid}-address`}
+                  autoComplete="street-address"
                   className="input resize-none"
                   rows={2}
                   placeholder="123, Main Street, Chennai, TN 600001"
@@ -294,21 +302,23 @@ export function SettingsPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="label flex items-center gap-1.5">
-                    <Hash className="w-3.5 h-3.5" /> GST Number
+                  <label htmlFor={`${uid}-gst`} className="label flex items-center gap-1.5">
+                    <Hash className="w-3.5 h-3.5" aria-hidden="true" /> GST Number
                   </label>
                   <input
                     {...companyForm.register('gst_number')}
+                    id={`${uid}-gst`}
                     className="input"
                     placeholder="33AAAAA0000A1Z5"
                   />
                 </div>
                 <div>
-                  <label className="label flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5" /> Contact Phone
+                  <label htmlFor={`${uid}-contact-phone`} className="label flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5" aria-hidden="true" /> Contact Phone
                   </label>
                   <input
                     {...companyForm.register('contact_phone')}
+                    id={`${uid}-contact-phone`}
                     type="tel"
                     className="input"
                     placeholder="+91 98765 43210"
@@ -316,11 +326,12 @@ export function SettingsPage() {
                 </div>
               </div>
               <div>
-                <label className="label flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5" /> Contact Email
+                <label htmlFor={`${uid}-contact-email`} className="label flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Contact Email
                 </label>
                 <input
                   {...companyForm.register('contact_email')}
+                  id={`${uid}-contact-email`}
                   type="email"
                   className="input"
                   placeholder="info@unikscan.com"
@@ -332,7 +343,7 @@ export function SettingsPage() {
               <div className="flex justify-end pt-1">
                 <button type="submit" disabled={companyForm.formState.isSubmitting} className="btn btn-primary">
                   {companyForm.formState.isSubmitting
-                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                    ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Saving…</>
                     : companySaved
                       ? <><Check className="w-4 h-4" /> Saved</>
                       : <><Save className="w-4 h-4" /> Save Company Details</>}
@@ -345,26 +356,26 @@ export function SettingsPage() {
         {/* Password card */}
         <div className="card p-6">
           <div className="flex items-center gap-3 mb-5">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
-              <Lock className="w-4 h-4 text-slate-600" />
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+              <Lock className="w-4 h-4 text-slate-600 dark:text-slate-400" />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">Change Password</h2>
+              <h2 className="font-bold text-slate-900 dark:text-slate-100">Change Password</h2>
               <p className="text-xs text-slate-400">Choose a strong password</p>
             </div>
           </div>
 
           <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className="space-y-4">
             <div>
-              <label className="label">New Password</label>
-              <input {...passwordForm.register('password')} type="password" className="input" placeholder="Min 8 characters" />
+              <label htmlFor={`${uid}-new-password`} className="label">New Password</label>
+              <input {...passwordForm.register('password')} id={`${uid}-new-password`} type="password" autoComplete="new-password" className="input" placeholder="Min 8 characters" />
               {passwordForm.formState.errors.password && (
                 <p className="text-red-500 text-xs mt-1">{passwordForm.formState.errors.password.message}</p>
               )}
             </div>
             <div>
-              <label className="label">Confirm Password</label>
-              <input {...passwordForm.register('confirm')} type="password" className="input" placeholder="Repeat password" />
+              <label htmlFor={`${uid}-confirm-password`} className="label">Confirm Password</label>
+              <input {...passwordForm.register('confirm')} id={`${uid}-confirm-password`} type="password" autoComplete="new-password" className="input" placeholder="Repeat password" />
               {passwordForm.formState.errors.confirm && (
                 <p className="text-red-500 text-xs mt-1">{passwordForm.formState.errors.confirm.message}</p>
               )}
@@ -372,7 +383,7 @@ export function SettingsPage() {
             <div className="flex justify-end pt-1">
               <button type="submit" disabled={passwordForm.formState.isSubmitting} className="btn btn-primary">
                 {passwordForm.formState.isSubmitting
-                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Saving…</>
                   : passwordSaved
                     ? <><Check className="w-4 h-4" /> Changed</>
                     : 'Change Password'}
@@ -384,26 +395,26 @@ export function SettingsPage() {
         {/* Organisation info (read-only) */}
         <div className="card p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-slate-600" />
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+              <Building2 className="w-4 h-4 text-slate-600 dark:text-slate-400" />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">Account Info</h2>
+              <h2 className="font-bold text-slate-900 dark:text-slate-100">Account Info</h2>
               <p className="text-xs text-slate-400">Your workspace details</p>
             </div>
           </div>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between py-2 border-b border-slate-100">
-              <span className="text-slate-500">Email</span>
-              <span className="text-slate-700 truncate max-w-[220px]">{authEmail || '—'}</span>
+            <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-700">
+              <span className="text-slate-500 dark:text-slate-400">Email</span>
+              <span className="text-slate-700 dark:text-slate-300 truncate max-w-[220px]">{authEmail || '—'}</span>
             </div>
-            <div className="flex justify-between py-2 border-b border-slate-100">
-              <span className="text-slate-500">Your Role</span>
-              <span className="font-semibold text-slate-800">{roleLabels[profile.role] ?? profile.role}</span>
+            <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-700">
+              <span className="text-slate-500 dark:text-slate-400">Your Role</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">{roleLabels[profile.role] ?? profile.role}</span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="text-slate-500">Member since</span>
-              <span className="text-slate-700">
+              <span className="text-slate-500 dark:text-slate-400">Member since</span>
+              <span className="text-slate-700 dark:text-slate-300">
                 {new Date(profile.created_at).toLocaleDateString('en-IN', {
                   day: 'numeric', month: 'short', year: 'numeric'
                 })}
@@ -413,13 +424,13 @@ export function SettingsPage() {
         </div>
 
         {/* Logout */}
-        <div className="card p-6 border border-red-100">
+        <div className="card p-6 border border-red-100 dark:border-red-900">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-bold text-slate-900">Sign Out</p>
-              <p className="text-sm text-slate-500 mt-0.5">Sign out from this device</p>
+              <p className="font-bold text-slate-900 dark:text-slate-100">Sign Out</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Sign out from this device</p>
             </div>
-            <button onClick={signOut} className="btn btn-secondary text-red-500 hover:bg-red-50 hover:border-red-200">
+            <button onClick={signOut} className="btn btn-secondary text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 hover:border-red-200 dark:hover:border-red-800">
               <LogOut className="w-4 h-4" /> Sign Out
             </button>
           </div>

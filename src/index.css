@@ -5,10 +5,9 @@
 
 @layer base {
   :root {
-    --sidebar-bg: #0f172a;
-    --sidebar-width: 256px;
-    --sidebar-collapsed: 72px;
-    --header-h: 64px;
+    /* Fixed-width icon rail — no collapse state. */
+    --sidebar-width: 72px;
+    --header-h: 56px;
   }
 
   * { box-sizing: border-box; }
@@ -39,39 +38,44 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+
+  /* ---- Dark mode base ---- */
+  .dark {
+    color-scheme: dark;
+  }
+
+  .dark body {
+    @apply bg-slate-900 text-slate-100;
+  }
+
+  .dark ::-webkit-scrollbar-thumb { @apply bg-slate-600 rounded-full; }
+  .dark ::-webkit-scrollbar-track { @apply bg-slate-800; }
+
+  /* ---- Reduced motion ----
+     Animation can trigger vestibular symptoms (nausea, vertigo). When the OS
+     asks for reduced motion we honour it globally rather than auditing every
+     animate-* utility. Durations collapse to ~0 instead of 0 so that
+     transitionend/animationend handlers still fire. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
-  /* ---- Sidebar ---- */
-  .sidebar {
-    width: var(--sidebar-width);
-    background: var(--sidebar-bg);
-    @apply flex flex-col h-screen fixed top-0 left-0 z-40 transition-all duration-200;
-    box-shadow: 2px 0 12px rgba(0,0,0,.25);
-  }
-
-  .sidebar.collapsed {
-    width: var(--sidebar-collapsed);
-  }
-
-  .nav-item {
-    @apply flex items-center gap-3 px-4 py-2.5 rounded-xl mx-2 my-0.5 text-sm font-medium text-slate-400 transition-all duration-150 cursor-pointer select-none;
-  }
-  .nav-item:hover {
-    @apply bg-white/10 text-white;
-  }
-  .nav-item.active {
-    @apply bg-brand-600 text-white shadow-md;
-  }
-  .nav-item .icon { @apply w-5 h-5 shrink-0; }
-
-  /* ---- Main layout ---- */
+  /* ---- Main layout ----
+     The sidebar rail and its nav items are styled in Sidebar.tsx with Tailwind. */
   .main-content {
-    @apply flex flex-col min-h-screen transition-all duration-200;
+    @apply flex flex-col min-h-screen;
   }
   @media (min-width: 768px) {
     .main-content { margin-left: var(--sidebar-width); }
-    .main-content.collapsed { margin-left: var(--sidebar-collapsed); }
   }
 
   /* ---- Cards ---- */
@@ -92,7 +96,7 @@
     @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold;
   }
   .badge-completed  { @apply bg-emerald-100 text-emerald-700; }
-  .badge-inprogress { @apply bg-blue-100 text-blue-700; }
+  .badge-inprogress { @apply bg-brand-100 text-brand-700; }
   .badge-pending    { @apply bg-slate-100 text-slate-600; }
   .badge-blocked    { @apply bg-amber-100 text-amber-700; }
   .badge-shortage   { @apply bg-red-100 text-red-700; }
@@ -103,6 +107,46 @@
   .badge-delivered  { @apply bg-teal-100 text-teal-700; }
   .badge-verified   { @apply bg-emerald-200 text-emerald-800; }
   .badge-not_applicable { @apply bg-slate-100 text-slate-400; }
+
+  /* ---- Focus ----
+     One visible indicator for every interactive surface.
+
+     `outline` rather than Tailwind's `ring`: a ring needs an opaque
+     `ring-offset-color` to separate it from the element's own fill, and that
+     colour cannot adapt to its container. A brand ring sitting directly on a
+     `bg-brand-600` button is ~1.3:1 and effectively invisible, while a fixed
+     white offset is wrong on a slate-800 card. `outline-offset` leaves a
+     transparent gap instead, so the indicator always lands on whatever is
+     actually behind it.
+
+     brand-500 (#3b82f6) against every surface we render on:
+       white      3.67:1    slate-50   3.81:1
+       slate-800  3.54:1    slate-900  4.95:1
+     All clear the 3:1 required for non-text contrast (WCAG 1.4.11).
+
+     :focus-visible, never :focus — a ring on every mouse click is the noise
+     that gets focus styles deleted. */
+  .focus-ring,
+  .btn:focus-visible,
+  .btn-icon:focus-visible,
+  .input:focus-visible,
+  .card-interactive:focus-visible,
+  a:focus-visible,
+  button:focus-visible,
+  [role='button']:focus-visible,
+  summary:focus-visible,
+  [tabindex]:not([tabindex='-1']):focus-visible {
+    outline: 2px solid theme('colors.brand.500');
+    outline-offset: 2px;
+  }
+
+  /* Inputs sit flush in forms; a tight offset avoids colliding with the
+     neighbouring field while staying clearly visible. */
+  .input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 1px;
+  }
 
   /* ---- Buttons ---- */
   .btn {
@@ -119,11 +163,13 @@
   .btn-icon      { @apply btn p-2 rounded-xl; }
 
   /* ---- Form inputs ---- */
+  /* The border tint is a soft affordance on any focus (including mouse);
+     the outline above is the accessible indicator and is keyboard-only. */
   .input {
     @apply w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400
-           focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all duration-150;
+           focus:outline-none focus:border-brand-500 transition-all duration-150;
   }
-  .input-error { @apply border-red-400 focus:ring-red-300/40 focus:border-red-400; }
+  .input-error { @apply border-red-400 focus:border-red-400; }
 
   .label { @apply text-sm font-medium text-slate-700 mb-1 block; }
   .error-msg { @apply text-xs text-red-500 mt-1; }
@@ -145,6 +191,22 @@
   /* ---- Mobile touch targets ---- */
   .touch-target { @apply min-h-[48px] min-w-[48px]; }
 
+  /* ---- Skip link ----
+     Off-screen rather than display:none, so it stays in the tab order and is
+     reachable by screen readers. Becomes visible only on keyboard focus. */
+  .skip-link {
+    @apply absolute left-4 z-[100] px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-semibold shadow-lg;
+    top: -100px;
+    transition: top 150ms ease-out;
+  }
+  .skip-link:focus {
+    top: 1rem;
+  }
+
+  /* ---- Scrollbar hide (for horizontal scroll containers) ---- */
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
   /* ---- Activity feed item ---- */
   .activity-item {
     @apply flex gap-3 py-3 border-b border-slate-50 last:border-0;
@@ -159,5 +221,111 @@
   }
   .section-title {
     @apply text-lg font-bold text-slate-900;
+  }
+
+  /* ============================================================
+     DARK MODE — component overrides
+     ============================================================ */
+
+  /* Cards */
+  .dark .card {
+    @apply bg-slate-800 border-slate-700/60;
+    box-shadow: 0 1px 3px 0 rgba(0,0,0,.2);
+  }
+  .dark .card-hover:hover {
+    box-shadow: 0 4px 16px 0 rgba(0,0,0,.35);
+  }
+  .dark .kpi-card {
+    @apply bg-slate-800 border-slate-700/60;
+  }
+
+  /* Main layout */
+  .dark .main-content {
+    @apply bg-slate-900;
+  }
+
+  /* Buttons */
+  .dark .btn-secondary {
+    @apply bg-slate-700 text-slate-200 hover:bg-slate-600;
+  }
+  .dark .btn-ghost {
+    @apply text-slate-400 hover:bg-slate-700/60 hover:text-slate-200;
+  }
+  .dark .btn-danger {
+    @apply bg-red-700 hover:bg-red-600;
+  }
+
+  /* Inputs */
+  .dark .input {
+    @apply bg-slate-800 border-slate-600 text-slate-100 placeholder:text-slate-500
+           focus:border-brand-500;
+  }
+  .dark .input-error {
+    @apply border-red-500 focus:border-red-500;
+  }
+  .dark .label {
+    @apply text-slate-300;
+  }
+  .dark .error-msg {
+    @apply text-red-400;
+  }
+  .dark select.input {
+    @apply bg-slate-800 text-slate-100;
+  }
+
+  /* Badges — slightly muted in dark */
+  .dark .badge { opacity: 0.9; }
+  .dark .badge-completed  { @apply bg-emerald-900/60 text-emerald-300; }
+  .dark .badge-inprogress { @apply bg-brand-900/60 text-brand-300; }
+  .dark .badge-pending    { @apply bg-slate-700 text-slate-300; }
+  .dark .badge-blocked    { @apply bg-amber-900/60 text-amber-300; }
+  .dark .badge-shortage   { @apply bg-red-900/60 text-red-300; }
+  .dark .badge-overdue    { @apply bg-red-900/50 text-red-300; }
+  .dark .badge-cancelled  { @apply bg-slate-700 text-slate-400; }
+  .dark .badge-dispatched { @apply bg-indigo-900/60 text-indigo-300; }
+  .dark .badge-delivered  { @apply bg-teal-900/60 text-teal-300; }
+  .dark .badge-verified   { @apply bg-emerald-900/50 text-emerald-300; }
+  .dark .badge-not_applicable { @apply bg-slate-700 text-slate-500; }
+
+  /* Progress bar */
+  .dark .progress-bar {
+    @apply bg-slate-700;
+  }
+
+  /* Section header */
+  .dark .section-title {
+    @apply text-slate-100;
+  }
+
+  /* Activity feed */
+  .dark .activity-item {
+    @apply border-slate-700/50;
+  }
+
+  /* Priority dots stay the same — they're already colored */
+
+  /* Tables */
+  .dark table {
+    @apply text-slate-200;
+  }
+  .dark thead th {
+    @apply bg-slate-800/80 text-slate-300 border-slate-700;
+  }
+  .dark tbody td {
+    @apply border-slate-700/50;
+  }
+  .dark tbody tr:hover {
+    @apply bg-slate-800/50;
+  }
+
+  /* Modals */
+  .dark .modal-overlay {
+    @apply bg-black/70;
+  }
+
+  /* Dividers and borders */
+  .dark hr,
+  .dark [class*="divide-slate"] > * + * {
+    @apply border-slate-700/50;
   }
 }

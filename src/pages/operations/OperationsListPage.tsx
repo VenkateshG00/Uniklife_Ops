@@ -51,7 +51,7 @@ export function OperationsListPage() {
         {!isLoading && (!plans || plans.length === 0) && (
           <div className="card p-12 text-center text-slate-400">
             <Zap className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No operation plans yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No operation plans yet</p>
             <p className="text-sm mt-1 mb-4">No operation plans yet{isAdmin() ? ' — create the first one to get started' : ''}</p>
             {isAdmin() && (
               <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
@@ -71,10 +71,21 @@ export function OperationsListPage() {
             const openSr = shortages.filter(s => s.status === 'pending').length
 
             return (
+              // Not a <button>: it contains a nested "Manage" button below, and
+              // nesting interactive elements is invalid HTML.
               <div
                 key={plan.id}
-                className="card p-6 card-hover cursor-pointer"
+                className="card p-6 card-hover cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                 onClick={() => navigate(`/operations/${plan.id}`)}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open operation plan for ${ev?.title ?? 'event'}`}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    navigate(`/operations/${plan.id}`)
+                  }
+                }}
               >
                 <div className="flex items-start gap-4 flex-wrap">
                   <div className="w-12 h-12 rounded-2xl bg-brand-600 flex items-center justify-center shrink-0">
@@ -83,14 +94,14 @@ export function OperationsListPage() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <h3 className="font-bold text-slate-900 text-base">{ev?.title ?? 'Untitled Event'}</h3>
+                      <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">{ev?.title ?? 'Untitled Event'}</h3>
                       <span className={`badge ${phaseColors[plan.phase ?? 'planning'] ?? 'badge-pending'}`}>
                         {(plan.phase ?? 'planning').replace('_', ' ')}
                       </span>
                       {openSr > 0 && <span className="badge badge-shortage">{openSr} shortage</span>}
                     </div>
 
-                    <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap mb-3">
+                    <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 flex-wrap mb-3">
                       {ev?.start_datetime && (
                         <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatDate(ev.start_datetime)}</span>
                       )}
@@ -104,10 +115,10 @@ export function OperationsListPage() {
 
                     <div className="flex items-center gap-3 mb-2">
                       <ReadinessBar pct={readiness} className="flex-1 max-w-xs" />
-                      <span className="text-xs font-bold text-slate-700">{readiness}%</span>
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{readiness}%</span>
                     </div>
 
-                    <div className="flex items-center gap-4 text-xs text-slate-500">
+                    <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                       <span className="flex items-center gap-1">
                         <ClipboardList className="w-3 h-3" /> {completed}/{items.length} items done
                       </span>

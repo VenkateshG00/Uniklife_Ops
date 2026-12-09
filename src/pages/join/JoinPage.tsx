@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -25,6 +25,11 @@ export function JoinPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const token = params.get('token')
+
+  const uid = useId()
+  const emailId = `${uid}-email`
+  const passwordId = `${uid}-password`
+  const confirmId = `${uid}-confirm`
 
   const [invite, setInvite] = useState<InviteInfo | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -77,15 +82,15 @@ export function JoinPage() {
           {!loading && loadError && (
             <div className="text-center py-6">
               <p className="text-red-500 font-semibold mb-2">Invalid Invite</p>
-              <p className="text-slate-500 text-sm">{loadError}</p>
+              <p className="text-slate-500 dark:text-slate-400 text-sm">{loadError}</p>
             </div>
           )}
 
           {!loading && done && (
             <div className="text-center py-6">
               <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-              <p className="font-bold text-slate-900 mb-1">Account created!</p>
-              <p className="text-slate-500 text-sm mb-5">You can now log in to UniklifeOps.</p>
+              <p className="font-bold text-slate-900 dark:text-slate-100 mb-1">Account created!</p>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mb-5">You can now log in to UniklifeOps.</p>
               <button onClick={() => navigate('/login')} className="btn btn-primary w-full">
                 Go to Login
               </button>
@@ -95,27 +100,27 @@ export function JoinPage() {
           {!loading && !loadError && !done && invite && (
             <>
               <div className="mb-5">
-                <h1 className="text-xl font-bold text-slate-900">Join UniklifeOps</h1>
-                <p className="text-slate-500 text-sm mt-1">
-                  You've been invited as <span className="font-semibold text-slate-700">{invite.full_name}</span>{' '}
+                <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Join UniklifeOps</h1>
+                <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+                  You've been invited as <span className="font-semibold text-slate-700 dark:text-slate-300">{invite.full_name}</span>{' '}
                   — <span className="text-brand-600">{roleLabels[invite.role] ?? invite.role}</span>
                 </p>
               </div>
 
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div>
-                  <label className="label">Your Email</label>
-                  <input {...register('email')} type="email" className="input" placeholder="you@example.com" />
+                  <label htmlFor={emailId} className="label">Your Email</label>
+                  <input {...register('email')} id={emailId} type="email" autoComplete="email" className="input" placeholder="you@example.com" />
                   {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
                 </div>
                 <div>
-                  <label className="label">Password</label>
-                  <input {...register('password')} type="password" className="input" placeholder="Min 8 characters" />
+                  <label htmlFor={passwordId} className="label">Password</label>
+                  <input {...register('password')} id={passwordId} type="password" autoComplete="new-password" className="input" placeholder="Min 8 characters" />
                   {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
                 </div>
                 <div>
-                  <label className="label">Confirm Password</label>
-                  <input {...register('confirm')} type="password" className="input" placeholder="Repeat password" />
+                  <label htmlFor={confirmId} className="label">Confirm Password</label>
+                  <input {...register('confirm')} id={confirmId} type="password" autoComplete="new-password" className="input" placeholder="Repeat password" />
                   {errors.confirm && <p className="text-red-500 text-xs mt-1">{errors.confirm.message}</p>}
                 </div>
                 <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full mt-2">

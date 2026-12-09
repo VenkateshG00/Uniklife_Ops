@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -40,6 +40,7 @@ function generateSKU(name: string): string {
 }
 
 export function InventoryPage() {
+  const uid = useId()
   const { data: items = [], isLoading } = useInventory()
   const addItem = useAddInventoryItem()
   const updateStock = useUpdateStock()
@@ -139,7 +140,7 @@ export function InventoryPage() {
         {!isLoading && items.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <Package className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No inventory items yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No inventory items yet</p>
             <p className="text-sm mt-1 mb-4">Add items to start tracking stock</p>
             <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
               <Plus className="w-4 h-4" /> Add First Item
@@ -151,25 +152,25 @@ export function InventoryPage() {
           <div className="card overflow-hidden table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Item</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Type</th>
-                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase">In Stock</th>
-                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Reserved</th>
-                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Available</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Location</th>
-                  <th className="px-3 py-3" />
+                <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Item</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Type</th>
+                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">In Stock</th>
+                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Reserved</th>
+                  <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Available</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">Location</th>
+                  <th className="px-3 py-3" aria-label="Actions" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                 {filtered.map(item => {
                   const available = item.current_stock - item.reserved_stock
                   const isLow = item.current_stock <= item.minimum_stock
                   const isEditing = editingStock?.id === item.id
                   return (
-                    <tr key={item.id} className={cn('hover:bg-slate-50 transition-colors', isLow && 'bg-amber-50/30')}>
+                    <tr key={item.id} className={cn('hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors', isLow && 'bg-amber-50/30 dark:bg-amber-900/20')}>
                       <td className="px-5 py-3.5">
-                        <p className="font-semibold text-slate-900">{item.name}</p>
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">{item.name}</p>
                         <p className="text-xs text-slate-400">{item.sku ?? '—'} · {item.unit}</p>
                         {isLow && (
                           <span className="text-xs text-amber-600 font-semibold flex items-center gap-1 mt-0.5">
@@ -191,7 +192,8 @@ export function InventoryPage() {
                               value={editingStock.val}
                               onChange={e => setEditingStock({ id: item.id, val: e.target.value })}
                               className="w-20 text-right border border-brand-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-brand-400"
-                              autoFocus
+                              aria-label={`Current stock for ${item.name}`}
+                              ref={el => el?.focus()}
                               onKeyDown={e => {
                                 if (e.key === 'Enter') saveStock(item.id)
                                 if (e.key === 'Escape') setEditingStock(null)
@@ -201,14 +203,14 @@ export function InventoryPage() {
                             <button onClick={() => setEditingStock(null)} className="text-slate-400 text-xs">✕</button>
                           </div>
                         ) : (
-                          <span className={cn('text-slate-700', isLow && 'text-amber-600 font-bold')}>
+                          <span className={cn('text-slate-700 dark:text-slate-300', isLow && 'text-amber-600 font-bold')}>
                             {item.current_stock}
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-3.5 text-right font-mono text-amber-600 hidden md:table-cell">{item.reserved_stock}</td>
                       <td className="px-3 py-3.5 text-right font-mono font-bold text-emerald-600">{available}</td>
-                      <td className="px-3 py-3.5 text-slate-500 text-xs hidden lg:table-cell">{item.storage_location ?? '—'}</td>
+                      <td className="px-3 py-3.5 text-slate-500 dark:text-slate-400 text-xs hidden lg:table-cell">{item.storage_location ?? '—'}</td>
                       <td className="px-3 py-3.5">
                         <button
                           onClick={() => setEditingStock({ id: item.id, val: String(item.current_stock) })}
@@ -231,14 +233,15 @@ export function InventoryPage() {
         <form onSubmit={handleSubmit(onAdd)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
-              <label className="label">Item Name *</label>
-              <input {...register('name')} className={cn('input', errors.name && 'input-error')} placeholder="e.g. Projector" />
+              <label htmlFor={`${uid}-name`} className="label">Item Name *</label>
+              <input id={`${uid}-name`} {...register('name')} className={cn('input', errors.name && 'input-error')} placeholder="e.g. Projector" />
               {errors.name && <p className="error-msg">{errors.name.message}</p>}
             </div>
             <div>
-              <label className="label">SKU / Code</label>
+              <label htmlFor={`${uid}-sku`} className="label">SKU / Code</label>
               <div className="relative">
                 <input
+                  id={`${uid}-sku`}
                   {...register('sku')}
                   className="input pr-8"
                   placeholder="Auto-generated"
@@ -261,31 +264,31 @@ export function InventoryPage() {
               </div>
             </div>
             <div>
-              <label className="label">Unit *</label>
-              <input {...register('unit')} className="input" placeholder="unit, nos, kg…" />
+              <label htmlFor={`${uid}-unit`} className="label">Unit *</label>
+              <input id={`${uid}-unit`} {...register('unit')} className="input" placeholder="unit, nos, kg…" />
             </div>
             <div>
-              <label className="label">Type</label>
-              <select {...register('item_type')} className="input">
+              <label htmlFor={`${uid}-type`} className="label">Type</label>
+              <select id={`${uid}-type`} {...register('item_type')} className="input">
                 <option value="reusable">Reusable</option>
                 <option value="consumable">Consumable</option>
               </select>
             </div>
             <div>
-              <label className="label">Storage Location</label>
-              <input {...register('storage_location')} className="input" placeholder="Store A, Shelf B-2…" />
+              <label htmlFor={`${uid}-location`} className="label">Storage Location</label>
+              <input id={`${uid}-location`} {...register('storage_location')} className="input" placeholder="Store A, Shelf B-2…" />
             </div>
             <div>
-              <label className="label">Current Stock</label>
-              <input type="number" min="0" {...register('current_stock')} className="input" />
+              <label htmlFor={`${uid}-stock`} className="label">Current Stock</label>
+              <input id={`${uid}-stock`} type="number" min="0" {...register('current_stock')} className="input" />
             </div>
             <div>
-              <label className="label">Min Stock (alert below)</label>
-              <input type="number" min="0" {...register('minimum_stock')} className="input" />
+              <label htmlFor={`${uid}-min-stock`} className="label">Min Stock (alert below)</label>
+              <input id={`${uid}-min-stock`} type="number" min="0" {...register('minimum_stock')} className="input" />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={closeAddModal} className="btn btn-secondary">Cancel</button>
             <button type="submit" disabled={addItem.isPending} className="btn btn-primary px-6">
               {addItem.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Adding…</> : 'Add Item'}

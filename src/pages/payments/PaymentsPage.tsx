@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -39,6 +39,7 @@ const fmt = (n: number) =>
 const today = () => new Date().toISOString().slice(0, 10)
 
 export function PaymentsPage() {
+  const uid = useId()
   const { data: events = [] } = useEvents()
   const [selectedEventId, setSelectedEventId] = useState<string>('')
   const [showAdd, setShowAdd] = useState(false)
@@ -117,6 +118,12 @@ export function PaymentsPage() {
       <head>
         <title>Expense Report — ${selectedEvent?.title ?? 'Event'}</title>
         <style>
+          /* Self-contained print stylesheet for a detached window — it has no
+             access to the app's Tailwind build, so these hex literals are
+             deliberate and are the one place exempt from src/lib/tokens.ts.
+             They are tuned for paper (navy letterhead, high-contrast body)
+             rather than screen, so they intentionally do not track the UI
+             palette. The navy #1e3a8a happens to equal brand-900. */
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { font-family: Arial, sans-serif; font-size: 13px; color: #1e293b; padding: 32px; max-width: 860px; margin: 0 auto; }
 
@@ -329,7 +336,7 @@ export function PaymentsPage() {
         {!eventId && (
           <div className="card p-12 text-center text-slate-400">
             <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No events found</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No events found</p>
           </div>
         )}
 
@@ -340,12 +347,12 @@ export function PaymentsPage() {
               <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   <IndianRupee className="w-4 h-4 text-brand-500" />
-                  <span className="text-sm font-bold text-slate-800">Budget vs Actual</span>
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Budget vs Actual</span>
                 </div>
                 {!editingBudget ? (
                   <button
                     onClick={() => { setBudgetInput(budget > 0 ? String(budget) : ''); setEditingBudget(true) }}
-                    className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-brand-600 font-medium"
+                    className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-brand-600 font-medium"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                     {budget > 0 ? 'Edit Budget' : 'Set Budget'}
@@ -358,14 +365,14 @@ export function PaymentsPage() {
                       onChange={e => setBudgetInput(e.target.value)}
                       placeholder="Enter budget (₹)"
                       className="input text-sm h-8 w-40"
-                      autoFocus
+                      ref={el => el?.focus()}
                       onKeyDown={e => { if (e.key === 'Enter') saveBudget(); if (e.key === 'Escape') setEditingBudget(false) }}
                     />
-                    <button onClick={saveBudget} disabled={updateEvent.isPending} className="btn btn-primary btn-sm h-8">
-                      <Check className="w-3.5 h-3.5" />
+                    <button onClick={saveBudget} disabled={updateEvent.isPending} aria-label="Save budget" className="btn btn-primary btn-sm h-8">
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
-                    <button onClick={() => setEditingBudget(false)} className="btn btn-secondary btn-sm h-8">
-                      <X className="w-3.5 h-3.5" />
+                    <button onClick={() => setEditingBudget(false)} aria-label="Cancel editing budget" className="btn btn-secondary btn-sm h-8">
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 )}
@@ -374,19 +381,19 @@ export function PaymentsPage() {
               {budget > 0 ? (
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-3">
-                    <div className="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                       <div
                         className={cn('h-full rounded-full transition-all', overspend ? 'bg-red-500' : budgetPct > 80 ? 'bg-amber-400' : 'bg-brand-500')}
                         style={{ width: `${budgetPct}%` }}
                       />
                     </div>
-                    <span className={cn('text-sm font-bold shrink-0', overspend ? 'text-red-600' : 'text-slate-700')}>
+                    <span className={cn('text-sm font-bold shrink-0', overspend ? 'text-red-600' : 'text-slate-700 dark:text-slate-300')}>
                       {budgetPct}%
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-slate-500 flex-wrap gap-2">
-                    <span>Spent: <strong className={cn(overspend ? 'text-red-600' : 'text-slate-800')}>{fmt(totalSpent)}</strong></span>
-                    <span>Budget: <strong className="text-slate-800">{fmt(budget)}</strong></span>
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 flex-wrap gap-2">
+                    <span>Spent: <strong className={cn(overspend ? 'text-red-600' : 'text-slate-800 dark:text-slate-200')}>{fmt(totalSpent)}</strong></span>
+                    <span>Budget: <strong className="text-slate-800 dark:text-slate-200">{fmt(budget)}</strong></span>
                     {overspend
                       ? <span className="text-red-600 font-semibold">Over by {fmt(totalSpent - budget)}</span>
                       : <span className="text-emerald-600 font-semibold">Remaining {fmt(budget - totalSpent)}</span>
@@ -394,7 +401,7 @@ export function PaymentsPage() {
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-slate-400">No budget set — click "Set Budget" to track spending against a target</p>
+                <p className="text-sm text-slate-400 dark:text-slate-500">No budget set — click "Set Budget" to track spending against a target</p>
               )}
             </div>
 
@@ -403,8 +410,8 @@ export function PaymentsPage() {
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                 {byCategory.map(c => (
                   <div key={c.cat} className="card p-4">
-                    <p className="text-[11px] text-slate-400 truncate mb-1">{c.cat}</p>
-                    <p className="font-bold text-slate-800 text-sm">{fmt(c.total)}</p>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate mb-1">{c.cat}</p>
+                    <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">{fmt(c.total)}</p>
                   </div>
                 ))}
               </div>
@@ -414,7 +421,7 @@ export function PaymentsPage() {
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2">
                 <TrendingDown className="w-4 h-4 text-slate-400" />
-                <span className="text-sm text-slate-600 font-semibold">{expenses.length} expense{expenses.length !== 1 ? 's' : ''}</span>
+                <span className="text-sm text-slate-600 dark:text-slate-400 font-semibold">{expenses.length} expense{expenses.length !== 1 ? 's' : ''}</span>
                 {totalSpent > 0 && <span className="text-sm text-slate-400">— {fmt(totalSpent)} total</span>}
               </div>
               <div className="flex items-center gap-2">
@@ -445,7 +452,7 @@ export function PaymentsPage() {
             {!isLoading && expenses.length === 0 && (
               <div className="card p-12 text-center text-slate-400">
                 <IndianRupee className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="font-semibold text-slate-600">No expenses recorded</p>
+                <p className="font-semibold text-slate-600 dark:text-slate-400">No expenses recorded</p>
                 <p className="text-sm mt-1 mb-4">Start tracking what you spend on this event</p>
                 <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
                   <Plus className="w-4 h-4" /> Add First Expense
@@ -458,23 +465,23 @@ export function PaymentsPage() {
               <div className="card overflow-hidden table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-100">
-                      <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Vendor / Expense</th>
-                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Category</th>
-                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Method</th>
-                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Date</th>
-                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Ref</th>
-                      <th className="text-right px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Amount</th>
+                    <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">
+                      <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Vendor / Expense</th>
+                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Category</th>
+                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Method</th>
+                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">Date</th>
+                      <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">Ref</th>
+                      <th className="text-right px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Amount</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
+                  <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                     {expenses.map((p: any) => (
-                      <tr key={p.id} className="hover:bg-slate-50 transition-colors">
+                      <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                         <td className="px-5 py-3.5">
-                          <p className="font-semibold text-slate-900">{p.payer_name}</p>
+                          <p className="font-semibold text-slate-900 dark:text-slate-100">{p.payer_name}</p>
                           {p.description && <p className="text-xs text-slate-400">{p.description}</p>}
                         </td>
-                        <td className="px-3 py-3.5 text-xs text-slate-500 hidden md:table-cell">
+                        <td className="px-3 py-3.5 text-xs text-slate-500 dark:text-slate-400 hidden md:table-cell">
                           {p.category ?? '—'}
                         </td>
                         <td className="px-3 py-3.5">
@@ -489,7 +496,7 @@ export function PaymentsPage() {
                         <td className="px-3 py-3.5 text-xs text-slate-400 hidden lg:table-cell">
                           {formatDate(p.payment_date)}
                         </td>
-                        <td className="px-3 py-3.5 text-xs text-slate-500 hidden lg:table-cell">
+                        <td className="px-3 py-3.5 text-xs text-slate-500 dark:text-slate-400 hidden lg:table-cell">
                           {p.reference_no ?? '—'}
                         </td>
                         <td className="px-5 py-3.5 text-right font-bold text-red-600 font-mono">
@@ -498,10 +505,10 @@ export function PaymentsPage() {
                       </tr>
                     ))}
                     {/* Total row */}
-                    <tr className="bg-slate-50 border-t-2 border-slate-200">
-                      <td colSpan={4} className="px-5 py-3 text-sm font-bold text-slate-700 hidden lg:table-cell">Total</td>
-                      <td colSpan={2} className="px-5 py-3 text-right font-bold text-slate-900 text-base lg:hidden">Total</td>
-                      <td className="px-5 py-3 text-right font-bold text-slate-900 text-base font-mono hidden lg:table-cell">
+                    <tr className="bg-slate-50 dark:bg-slate-800 border-t-2 border-slate-200 dark:border-slate-700">
+                      <td colSpan={4} className="px-5 py-3 text-sm font-bold text-slate-700 dark:text-slate-300 hidden lg:table-cell">Total</td>
+                      <td colSpan={2} className="px-5 py-3 text-right font-bold text-slate-900 dark:text-slate-100 text-base lg:hidden">Total</td>
+                      <td className="px-5 py-3 text-right font-bold text-slate-900 dark:text-slate-100 text-base font-mono hidden lg:table-cell">
                         {fmt(totalSpent)}
                       </td>
                     </tr>
@@ -518,8 +525,9 @@ export function PaymentsPage() {
         <form onSubmit={handleSubmit(onAdd)} className="space-y-4">
 
           <div>
-            <label className="label">Vendor / Expense Name *</label>
+            <label htmlFor={`${uid}-payer`} className="label">Vendor / Expense Name *</label>
             <input
+              id={`${uid}-payer`}
               {...register('payer_name')}
               className={cn('input', errors.payer_name && 'input-error')}
               placeholder="e.g. ABC Caterers, Stage Rental, Transport"
@@ -529,16 +537,17 @@ export function PaymentsPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Category *</label>
-              <select {...register('category')} className={cn('input', errors.category && 'input-error')}>
+              <label htmlFor={`${uid}-category`} className="label">Category *</label>
+              <select id={`${uid}-category`} {...register('category')} className={cn('input', errors.category && 'input-error')}>
                 <option value="">Select…</option>
                 {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
               {errors.category && <p className="error-msg">{errors.category.message}</p>}
             </div>
             <div>
-              <label className="label">Amount (₹) *</label>
+              <label htmlFor={`${uid}-amount`} className="label">Amount (₹) *</label>
               <input
+                id={`${uid}-amount`}
                 type="number" min="1" step="1"
                 {...register('amount')}
                 className={cn('input', errors.amount && 'input-error')}
@@ -550,31 +559,31 @@ export function PaymentsPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Payment Method</label>
-              <select {...register('payment_type')} className="input">
+              <label htmlFor={`${uid}-method`} className="label">Payment Method</label>
+              <select id={`${uid}-method`} {...register('payment_type')} className="input">
                 {Object.entries(METHOD_LABELS).map(([k, v]) => (
                   <option key={k} value={k}>{v}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="label">Date *</label>
-              <input type="date" {...register('payment_date')} className={cn('input', errors.payment_date && 'input-error')} />
+              <label htmlFor={`${uid}-date`} className="label">Date *</label>
+              <input id={`${uid}-date`} type="date" {...register('payment_date')} className={cn('input', errors.payment_date && 'input-error')} />
               {errors.payment_date && <p className="error-msg">{errors.payment_date.message}</p>}
             </div>
           </div>
 
           <div>
-            <label className="label">Reference / Receipt No <span className="text-slate-400 font-normal">(optional)</span></label>
-            <input {...register('reference_no')} className="input" placeholder="Invoice no, UPI ref…" />
+            <label htmlFor={`${uid}-ref`} className="label">Reference / Receipt No <span className="text-slate-400 font-normal">(optional)</span></label>
+            <input id={`${uid}-ref`} {...register('reference_no')} className="input" placeholder="Invoice no, UPI ref…" />
           </div>
 
           <div>
-            <label className="label">Notes <span className="text-slate-400 font-normal">(optional)</span></label>
-            <input {...register('description')} className="input" placeholder="Any additional details…" />
+            <label htmlFor={`${uid}-desc`} className="label">Notes <span className="text-slate-400 font-normal">(optional)</span></label>
+            <input id={`${uid}-desc`} {...register('description')} className="input" placeholder="Any additional details…" />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={() => { setShowAdd(false); reset({ payment_type: 'cash', payment_date: today() }) }} className="btn btn-secondary">
               Cancel
             </button>

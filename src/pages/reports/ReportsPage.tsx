@@ -52,8 +52,8 @@ export function ReportsPage() {
               <TrendingUp className="w-5 h-5 text-brand-600" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-slate-900">Program History & Comparison</p>
-              <p className="text-xs text-slate-500">Compare editions over time and across programs</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Program History & Comparison</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Compare editions over time and across programs</p>
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -63,7 +63,7 @@ export function ReportsPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="card p-4">
             <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide mb-1">Total Events</p>
-            <p className="text-2xl font-bold text-slate-900">{readiness.length}</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{readiness.length}</p>
           </div>
           <div className="card p-4">
             <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide mb-1">Avg Readiness</p>
@@ -84,7 +84,7 @@ export function ReportsPage() {
         </div>
 
         {/* Tab bar */}
-        <div className="flex gap-1 bg-slate-100 p-1 rounded-xl w-fit flex-wrap">
+        <div className="flex gap-1 bg-slate-100 dark:bg-slate-700 p-1 rounded-xl w-fit flex-wrap">
           {tabs.map(t => (
             <button
               key={t.key}
@@ -92,21 +92,21 @@ export function ReportsPage() {
               className={cn(
                 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all',
                 tab === t.key
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
               )}
             >
               {t.icon}
               {t.label}
               {t.alertCount != null && t.alertCount > 0 && (
-                <span className="text-xs px-1.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-700">
+                <span className="text-xs px-1.5 py-0.5 rounded-full font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-400">
                   {t.alertCount} pending
                 </span>
               )}
               {t.count !== undefined && t.count > 0 && !t.alertCount && (
                 <span className={cn(
                   'text-xs px-1.5 py-0.5 rounded-full font-bold',
-                  tab === t.key ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-500'
+                  tab === t.key ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 dark:bg-slate-600 text-slate-500 dark:text-slate-400'
                 )}>{t.count}</span>
               )}
             </button>
@@ -123,26 +123,26 @@ export function ReportsPage() {
             ) : readiness.length === 0 ? (
               <div className="text-center py-16 text-slate-400">
                 <BarChart3 className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="font-semibold text-slate-600">No events yet</p>
+                <p className="font-semibold text-slate-600 dark:text-slate-400">No events yet</p>
                 <p className="text-sm mt-1">Create events and operation plans to see readiness data here</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-100">
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Event</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Phase</th>
-                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Items</th>
-                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Issues</th>
-                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Shortages</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Readiness</th>
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Event</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Phase</th>
+                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Items</th>
+                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">Issues</th>
+                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">Shortages</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Readiness</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {readiness.map(r => (
-                    <tr key={r.plan_id} className="hover:bg-slate-50 transition-colors">
+                    <tr key={r.plan_id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
                       <td className="px-5 py-3.5">
-                        <p className="font-semibold text-slate-900">{r.event_title}</p>
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">{r.event_title}</p>
                         <p className="text-xs text-slate-400">{r.venue_name} · {r.event_date ? formatDate(r.event_date) : '—'}</p>
                       </td>
                       <td className="px-3 py-3.5 hidden md:table-cell">
@@ -151,7 +151,7 @@ export function ReportsPage() {
                         </span>
                       </td>
                       <td className="px-3 py-3.5 text-right">
-                        <span className="font-mono text-slate-700">{r.done_items}/{r.total_items}</span>
+                        <span className="font-mono text-slate-700 dark:text-slate-300">{r.done_items}/{r.total_items}</span>
                         {r.critical_total > 0 && (
                           <p className="text-xs text-slate-400">{r.critical_done}/{r.critical_total} critical</p>
                         )}
@@ -170,9 +170,9 @@ export function ReportsPage() {
                           <CheckCircle2 className="w-4 h-4 text-emerald-500 ml-auto" />
                         )}
                       </td>
-                      <td className="px-3 py-3.5 min-w-[140px]">
+                      <td className="px-3 py-3.5 min-w-[140px]" aria-label={`${r.readiness_pct}% ready`}>
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                             <div
                               className={cn('h-full rounded-full transition-all', readinessPctBarColor(r.readiness_pct))}
                               style={{ width: `${r.readiness_pct}%` }}
@@ -201,31 +201,31 @@ export function ReportsPage() {
             ) : issues.length === 0 ? (
               <div className="text-center py-16 text-slate-400">
                 <CheckCircle2 className="w-10 h-10 mx-auto mb-3 opacity-30 text-emerald-500" />
-                <p className="font-semibold text-slate-600">No issues reported</p>
+                <p className="font-semibold text-slate-600 dark:text-slate-400">No issues reported</p>
                 <p className="text-sm mt-1">All checklist items are on track</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-100">
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Item</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Category</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Note</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Event</th>
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Item</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Category</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Note</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">Event</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {issues.map((issue, idx) => (
-                    <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
                           {issue.is_critical && <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />}
-                          <span className="font-semibold text-slate-900">{issue.item_name}</span>
+                          <span className="font-semibold text-slate-900 dark:text-slate-100">{issue.item_name}</span>
                         </div>
                         <p className="text-xs text-slate-400">{issue.priority} priority</p>
                       </td>
                       <td className="px-3 py-3.5 hidden md:table-cell">
-                        <span className="text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded-lg">{issue.category_name}</span>
+                        <span className="text-xs text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded-lg">{issue.category_name}</span>
                       </td>
                       <td className="px-3 py-3.5">
                         {issue.status_note ? (
@@ -235,7 +235,7 @@ export function ReportsPage() {
                         )}
                       </td>
                       <td className="px-3 py-3.5 hidden sm:table-cell">
-                        <p className="text-sm text-slate-700 font-medium">{issue.event_title}</p>
+                        <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">{issue.event_title}</p>
                         <p className="text-xs text-slate-400">{issue.event_date ? formatDate(issue.event_date) : '—'}</p>
                       </td>
                     </tr>
@@ -256,31 +256,31 @@ export function ReportsPage() {
             ) : shortages.length === 0 ? (
               <div className="text-center py-16 text-slate-400">
                 <CheckCircle2 className="w-10 h-10 mx-auto mb-3 opacity-30 text-emerald-500" />
-                <p className="font-semibold text-slate-600">No shortage requests</p>
+                <p className="font-semibold text-slate-600 dark:text-slate-400">No shortage requests</p>
                 <p className="text-sm mt-1">All materials are accounted for across events</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-100">
-                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Item</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Event</th>
-                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Qty</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">Status</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Note</th>
-                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">By</th>
-                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden sm:table-cell">When</th>
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                    <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Item</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Event</th>
+                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Qty</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">Status</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">Note</th>
+                    <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">By</th>
+                    <th className="text-right px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">When</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {(shortages as any[]).map(s => (
-                    <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                    <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
                       <td className="px-5 py-3.5">
-                        <p className="font-semibold text-slate-900">{s.item_name}</p>
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">{s.item_name}</p>
                         <PriorityBadge priority={s.priority as Priority} />
                       </td>
                       <td className="px-3 py-3.5 hidden md:table-cell">
-                        <p className="text-sm text-slate-700">{s.event_title}</p>
+                        <p className="text-sm text-slate-700 dark:text-slate-300">{s.event_title}</p>
                       </td>
                       <td className="px-3 py-3.5 text-right">
                         <span className="text-red-600 font-semibold">+{s.additional_qty_requested}</span>
@@ -299,7 +299,7 @@ export function ReportsPage() {
                         )}
                       </td>
                       <td className="px-3 py-3.5 hidden md:table-cell">
-                        <p className="text-xs text-slate-600">{s.requester_name}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">{s.requester_name}</p>
                       </td>
                       <td className="px-3 py-3.5 text-right hidden sm:table-cell">
                         <p className="text-xs text-slate-400">{timeAgo(s.created_at)}</p>
@@ -322,7 +322,7 @@ export function ReportsPage() {
             ) : categories.length === 0 ? (
               <div className="card text-center py-16 text-slate-400">
                 <Layers className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="font-semibold text-slate-600">No data yet</p>
+                <p className="font-semibold text-slate-600 dark:text-slate-400">No data yet</p>
                 <p className="text-sm mt-1">Add checklist items across events to see category breakdowns</p>
               </div>
             ) : (
@@ -330,7 +330,7 @@ export function ReportsPage() {
                 <div key={cat.category_name} className="card p-5">
                   <div className="flex items-center justify-between mb-3">
                     <div>
-                      <p className="font-semibold text-slate-900">{cat.category_name}</p>
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">{cat.category_name}</p>
                       <p className="text-xs text-slate-400 mt-0.5">
                         {cat.done} done · {cat.issue} issues · {cat.total} total
                       </p>
@@ -339,7 +339,7 @@ export function ReportsPage() {
                       {cat.pct}%
                     </span>
                   </div>
-                  <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 gap-0.5">
+                  <div className="flex h-3 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-700 gap-0.5">
                     {cat.done > 0 && (
                       <div
                         className="bg-emerald-500 transition-all"
@@ -356,14 +356,14 @@ export function ReportsPage() {
                     )}
                   </div>
                   <div className="flex gap-4 mt-2">
-                    <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> Done
                     </span>
-                    <span className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                       <span className="w-2 h-2 rounded-full bg-red-400 inline-block" /> Issue
                     </span>
-                    <span className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <span className="w-2 h-2 rounded-full bg-slate-200 inline-block" /> Remaining
+                    <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <span className="w-2 h-2 rounded-full bg-slate-200 dark:bg-slate-600 inline-block" /> Remaining
                     </span>
                   </div>
                 </div>

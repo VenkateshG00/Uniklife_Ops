@@ -1,4 +1,5 @@
 import { cn, readinessPctColor, readinessPctBarColor } from '../../lib/utils'
+import { readiness } from '../../lib/tokens'
 
 interface ReadinessGaugeProps {
   pct: number
@@ -31,7 +32,7 @@ export function ReadinessGauge({ pct, criticalPct, size = 'md', showLabel = true
             cy={svgSize / 2}
             r={radius}
             fill="none"
-            stroke="#e2e8f0"
+            stroke={readiness.track}
             strokeWidth={stroke}
           />
           <circle
@@ -39,7 +40,7 @@ export function ReadinessGauge({ pct, criticalPct, size = 'md', showLabel = true
             cy={svgSize / 2}
             r={radius}
             fill="none"
-            stroke={clampedPct >= 90 ? '#10b981' : clampedPct >= 70 ? '#f59e0b' : '#ef4444'}
+            stroke={clampedPct >= 90 ? readiness.good : clampedPct >= 70 ? readiness.warning : readiness.poor}
             strokeWidth={stroke}
             strokeDasharray={circumference}
             strokeDashoffset={offset}
@@ -52,14 +53,14 @@ export function ReadinessGauge({ pct, criticalPct, size = 'md', showLabel = true
             {clampedPct}%
           </span>
           {showLabel && size !== 'sm' && (
-            <span className="text-[10px] text-slate-400 mt-0.5">Readiness</span>
+            <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Readiness</span>
           )}
         </div>
       </div>
 
       {criticalPct !== undefined && (
         <div className="text-center">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             Critical: <span className={cn('font-bold', readinessPctColor(criticalPct))}>{Math.round(criticalPct)}%</span>
           </div>
         </div>

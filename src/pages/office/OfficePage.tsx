@@ -39,10 +39,10 @@ function PlanChecklist({ planId }: { planId: string }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3 mb-3">
-        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
           <div className="h-full bg-brand-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
         </div>
-        <span className="text-sm font-bold text-slate-700 shrink-0">{pct}% packed</span>
+        <span className="text-sm font-bold text-slate-700 dark:text-slate-300 shrink-0">{pct}% packed</span>
       </div>
 
       {items.map(item => {
@@ -52,7 +52,7 @@ function PlanChecklist({ planId }: { planId: string }) {
             key={item.id}
             className={cn(
               'flex items-center gap-3 p-3 rounded-xl border transition-colors',
-              isPacked ? 'bg-emerald-50 border-emerald-100' : 'bg-white border-slate-100 hover:border-brand-200'
+              isPacked ? 'bg-emerald-50 border-emerald-100' : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-brand-200'
             )}
           >
             <button
@@ -69,13 +69,13 @@ function PlanChecklist({ planId }: { planId: string }) {
               {isPacked && <Check className="w-3 h-3" />}
             </button>
             <div className="flex-1 min-w-0">
-              <span className={cn('text-sm font-semibold', isPacked ? 'text-slate-400 line-through' : 'text-slate-900')}>
+              <span className={cn('text-sm font-semibold', isPacked ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-slate-100')}>
                 {item.name}
               </span>
               {item.is_critical && <span className="ml-2 text-xs text-red-500 font-medium">Critical</span>}
             </div>
             <div className="text-right shrink-0">
-              <span className="text-sm font-mono text-slate-700">
+              <span className="text-sm font-mono text-slate-700 dark:text-slate-300">
                 {item.packed_qty ?? 0} / {item.required_qty}
               </span>
               <p className="text-xs text-slate-400">{item.status.replace(/_/g, ' ')}</p>
@@ -130,7 +130,7 @@ export function OfficePage() {
         {!isLoading && upcoming.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <Package className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No upcoming events to prepare</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No upcoming events to prepare</p>
           </div>
         )}
 
@@ -140,13 +140,25 @@ export function OfficePage() {
 
           return (
             <div key={plan.id} className="card overflow-hidden">
+              {/* Not a <button>: it contains the Confirm Dispatch button, and
+                  nesting interactive elements is invalid HTML. */}
               <div
-                className="flex items-center justify-between p-6 cursor-pointer hover:bg-slate-50 transition-colors"
+                role="button"
+                tabIndex={0}
+                aria-expanded={isOpen}
+                aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${ev?.title ?? 'event'}`}
+                className="flex items-center justify-between p-6 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500"
                 onClick={() => setExpandedPlan(isOpen ? null : plan.id)}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter' && e.key !== ' ') return
+                  // Space scrolls the page on a non-button by default.
+                  e.preventDefault()
+                  setExpandedPlan(isOpen ? null : plan.id)
+                }}
               >
                 <div>
-                  <h2 className="font-bold text-slate-900 text-lg">{ev?.title}</h2>
-                  <p className="text-sm text-slate-500">
+                  <h2 className="font-bold text-slate-900 dark:text-slate-100 text-lg">{ev?.title}</h2>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
                     {ev?.venue_name} · {ev?.start_datetime ? new Date(ev.start_datetime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
                   </p>
                 </div>
@@ -172,7 +184,7 @@ export function OfficePage() {
               </div>
 
               {isOpen && (
-                <div className="px-6 pb-6 border-t border-slate-50">
+                <div className="px-6 pb-6 border-t border-slate-50 dark:border-slate-700">
                   <PlanChecklist planId={plan.id} />
                 </div>
               )}

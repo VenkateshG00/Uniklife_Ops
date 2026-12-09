@@ -36,7 +36,7 @@ function ChecklistItem({
   return (
     <div className={cn(
       'rounded-2xl border transition-all',
-      isDone ? 'bg-emerald-50/50 border-emerald-100' : 'bg-white border-slate-200'
+      isDone ? 'bg-emerald-50/50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'
     )}>
       <button
         className="w-full flex items-center gap-3 p-4 text-left"
@@ -47,7 +47,7 @@ function ChecklistItem({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={cn('font-semibold text-sm', isDone ? 'text-slate-400' : 'text-slate-900')}>
+            <span className={cn('font-semibold text-sm', isDone ? 'text-slate-400' : 'text-slate-900 dark:text-slate-100')}>
               {item.name}
             </span>
             {item.is_critical && !isDone && (
@@ -64,8 +64,8 @@ function ChecklistItem({
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 border-t border-slate-100 pt-3">
-          <p className="text-xs text-slate-500 mb-3 font-semibold uppercase tracking-wide">Update Status</p>
+        <div className="px-4 pb-4 border-t border-slate-100 dark:border-slate-700 pt-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 font-semibold uppercase tracking-wide">Update Status</p>
           <div className="grid grid-cols-2 gap-2">
             {ONSITE_STATUSES.map(s => {
               const sc = statusConfig[s]
@@ -78,7 +78,7 @@ function ChecklistItem({
                     'touch-target rounded-xl text-sm font-semibold transition-all border-2 px-3 py-2',
                     isActive
                       ? `${sc.bg} ${sc.color} border-current`
-                      : 'bg-slate-50 text-slate-600 border-transparent hover:border-slate-200'
+                      : 'bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-400 border-transparent hover:border-slate-200 dark:hover:border-slate-600'
                   )}
                 >
                   {sc.label}
@@ -92,7 +92,7 @@ function ChecklistItem({
           >
             <AlertTriangle className="w-4 h-4" /> Report Shortage
           </button>
-          <button className="mt-2 w-full touch-target rounded-xl bg-slate-50 text-slate-600 text-sm font-semibold border-2 border-slate-100 flex items-center justify-center gap-2">
+          <button className="mt-2 w-full touch-target rounded-xl bg-slate-50 dark:bg-slate-700 text-slate-600 dark:text-slate-400 text-sm font-semibold border-2 border-slate-100 dark:border-slate-600 flex items-center justify-center gap-2">
             <Camera className="w-4 h-4" /> Take Photo
           </button>
         </div>
@@ -129,26 +129,26 @@ function PlanView({ planId, eventTitle, onShortage }: { planId: string; eventTit
   return (
     <div className="flex flex-col h-full">
       {/* Progress bar */}
-      <div className="px-4 py-3 bg-white border-b border-slate-100">
+      <div className="px-4 py-3 bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs font-semibold text-slate-600">{eventTitle}</span>
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">{eventTitle}</span>
           <span className="text-xs font-bold text-brand-700">{done}/{items.length} · {pct}%</span>
         </div>
-        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
           <div className="h-full bg-brand-500 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
       {/* Category tabs */}
       {categories.length > 2 && (
-        <div className="flex gap-2 px-4 py-3 overflow-x-auto bg-white border-b border-slate-100">
+        <div className="flex gap-2 px-4 py-3 overflow-x-auto bg-white dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">
           {categories.map(cat => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
               className={cn(
                 'px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0',
-                activeCategory === cat ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'
+                activeCategory === cat ? 'bg-brand-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
               )}
             >
               {cat === 'all' ? 'All' : cat}
@@ -170,7 +170,7 @@ function PlanView({ planId, eventTitle, onShortage }: { planId: string; eventTit
       </div>
 
       {/* Submit button */}
-      <div className="p-4 bg-white border-t border-slate-100">
+      <div className="p-4 bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700">
         <button
           className="w-full btn btn-primary py-4 text-base font-bold rounded-2xl justify-center"
           disabled={pct < 100}
@@ -211,7 +211,7 @@ export function OnsitePage() {
     : upcoming[0]
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col max-w-md mx-auto">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col max-w-md mx-auto">
       {/* Header */}
       <div className="bg-slate-900 px-4 pt-12 pb-4">
         <div className="flex items-center justify-between mb-1">
@@ -263,7 +263,7 @@ export function OnsitePage() {
         {!isLoading && upcoming.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-3 px-6 text-center">
             <Clock className="w-10 h-10 opacity-30" />
-            <p className="font-semibold text-slate-600">No active events</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No active events</p>
             <p className="text-sm">No events are scheduled within the next 24 hours</p>
           </div>
         )}

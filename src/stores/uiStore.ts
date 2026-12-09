@@ -7,6 +7,8 @@ interface UiState {
   activeEventId: string | null
   pendingSyncCount: number
   isOnline: boolean
+  darkMode: boolean
+  globalSearchOpen: boolean
 
   toggleSidebar: () => void
   setSidebarCollapsed: (v: boolean) => void
@@ -15,6 +17,8 @@ interface UiState {
   setActiveEventId: (id: string | null) => void
   setPendingSyncCount: (n: number) => void
   setIsOnline: (v: boolean) => void
+  toggleDarkMode: () => void
+  setGlobalSearchOpen: (v: boolean) => void
 }
 
 export const useUiStore = create<UiState>()(
@@ -25,6 +29,8 @@ export const useUiStore = create<UiState>()(
       activeEventId: null,
       pendingSyncCount: 0,
       isOnline: navigator.onLine,
+      darkMode: false,
+      globalSearchOpen: false,
 
       toggleSidebar: () =>
         set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
@@ -35,10 +41,30 @@ export const useUiStore = create<UiState>()(
       setActiveEventId: (id) => set({ activeEventId: id }),
       setPendingSyncCount: (n) => set({ pendingSyncCount: n }),
       setIsOnline: (v) => set({ isOnline: v }),
+      toggleDarkMode: () =>
+        set((s) => {
+          const newDark = !s.darkMode
+          if (newDark) {
+            document.documentElement.classList.add('dark')
+          } else {
+            document.documentElement.classList.remove('dark')
+          }
+          return { darkMode: newDark }
+        }),
+      setGlobalSearchOpen: (v) => set({ globalSearchOpen: v }),
     }),
     {
       name: 'uniklife-ops-ui',
-      partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed }),
+      partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, darkMode: s.darkMode }),
     }
   )
 )
+
+// Apply persisted dark mode class on load
+const initDarkMode = () => {
+  const state = useUiStore.getState()
+  if (state.darkMode) {
+    document.documentElement.classList.add('dark')
+  }
+}
+initDarkMode()

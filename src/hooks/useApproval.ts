@@ -19,6 +19,17 @@ export function usePendingApprovals(eventId: string) {
   })
 }
 
+/** Org-wide approvals, for the Tasks → Approvals page. */
+export function useOrgApprovals(status?: 'pending' | 'approved' | 'rejected' | 'cancelled') {
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useQuery({
+    queryKey: ['approvals', 'org', orgId, status ?? 'all'],
+    queryFn: () => approvalService.listByOrg(orgId!, status),
+    enabled: !!orgId,
+    staleTime: 30_000,
+  })
+}
+
 function useInvalidateApprovals(eventId: string) {
   const qc = useQueryClient()
   return () => {

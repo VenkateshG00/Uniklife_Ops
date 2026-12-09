@@ -56,7 +56,8 @@ export type ShortageStatus =
 
 export interface Profile {
   id: UUID
-  email: string
+  /** 033: denormalised from auth.users and kept in sync by trigger. Null for rows created before that migration. */
+  email: string | null
   full_name: string
   phone?: string
   job_title?: string
@@ -186,10 +187,41 @@ export interface EventChecklistItem {
   updated_at: string
 }
 
+/**
+ * 034: per-task close-rule override, stored as jsonb on `event_tasks`.
+ * Mirrors the four levers on `task_workspace_settings`.
+ */
+export interface CloseRequirementsValue {
+  photo: CloseRequirementLevel
+  location: CloseRequirementLevel
+  comment: CloseRequirementLevel
+  attachment: CloseRequirementLevel
+  allow_multiple_photos: boolean
+  camera_only: boolean
+}
+
 export interface EventTask {
   id: UUID
   operation_plan_id: UUID
-  event_id: UUID
+  /**
+   * Null for project and standalone tasks. Migration 032 dropped NOT NULL and
+   * added a CHECK that a row carries an event OR a project, never both.
+   */
+  event_id: UUID | null
+  project_id?: UUID | null
+  project_step_id?: UUID | null
+  /** 033: per-project sequence behind the {CODE}-{n} task id. Null before that migration. */
+  project_seq?: number | null
+  /** 029: configurable workflow stage, separate from the fixed `status` enum. */
+  stage_id?: UUID | null
+  /** 029: FK to `task_categories`, distinct from the legacy free-text `category`. */
+  category_id?: UUID | null
+  /** 029: set on a sub-task; sub-tasks are hidden from the top-level lists. */
+  parent_task_id?: UUID | null
+  // NOTE: `close_requirements` (034) is deliberately absent — that migration is
+  // not applied, and declaring it here makes every tasksService.update() call
+  // fail to typecheck against the generated Insert/Update types. The composer
+  // writes it through a narrow cast marked `// 034` until the column exists.
   organization_id: UUID
   title: string
   description?: string
@@ -545,4 +577,417 @@ export interface KpiData {
   delta?: number
   color?: string
   icon?: string
+}
+
+// ─── Task workspace configuration (migration 029) ────────────────────────────
+
+// Stage type, not the status name. Closed stages may require approval on entry.
+export type StageCategory = 'open' | 'closed' | 'reopen'
+
+// What must be captured when a task moves to a closed stage
+export type CloseRequirementLevel = 'hidden' | 'optional' | 'required'
+
+// What a recurrence does when its date lands on a holiday / week off / leave
+export type RepeatFallback = 'skip' | 'previous_working_day' | 'next_working_day'
+
+export type RepeatDueMode = 'create_plus_offset' | 'schedule_date'
+
+export type CustomFieldScope = 'task' | 'project'
+
+export type CustomFieldType =
+  | 'text'
+  | 'number'
+  | 'date'
+  | 'select'
+  | 'multiselect'
+  | 'checkbox'
+  | 'url'
+
+export interface TaskStage {
+  id: UUID
+  organization_id: UUID
+  name: string
+  color: string
+  category: StageCategory
+  sort_order: number
+  requires_approval: boolean
+  is_system: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskStageApprover {
+  id: UUID
+  organization_id: UUID
+  stage_id: UUID
+  approver_id: UUID
+  created_at: string
+}
+
+export interface TaskCategory {
+  id: UUID
+  organization_id: UUID
+  name: string
+  description?: string | null
+  color: string
+  sort_order: number
+  is_system: boolean
+  created_by?: UUID | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskTag {
+  id: UUID
+  organization_id: UUID
+  name: string
+  description?: string | null
+  color: string
+  sort_order: number
+  created_by?: UUID | null
+  created_at: string
+  updated_at: string
+}
+
+// `slug` matches the existing event_tasks.priority text values, so this table
+// only controls the label, colour and ordering shown in the UI.
+export interface TaskPriority {
+  id: UUID
+  organization_id: UUID
+  slug: string
+  name: string
+  color: string
+  sort_order: number
+  is_system: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskCustomField {
+  id: UUID
+  organization_id: UUID
+  scope: CustomFieldScope
+  label: string
+  field_key: string
+  field_type: CustomFieldType
+  options: unknown
+  is_required_on_close: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskWorkspaceSettings {
+  organization_id: UUID
+  allow_reopen_closed: boolean
+  close_geo_location: CloseRequirementLevel
+  close_attachment: CloseRequirementLevel
+  close_comment: CloseRequirementLevel
+  close_image_capture: CloseRequirementLevel
+  close_allow_multiple_photos: boolean
+  close_camera_only: boolean
+  repeat_skip_on_holiday: boolean
+  repeat_skip_on_week_off: boolean
+  repeat_skip_on_leave: boolean
+  repeat_fallback: RepeatFallback
+  repeat_due_mode: RepeatDueMode
+  updated_at: string
+}
+
+// ─── Task module: content, recurrence & IO logs (migration 029) ──────────────
+
+/** Shape of an embedded `profiles` row on a user-reference column. */
+export interface ProfileRef {
+  id: UUID
+  full_name: string
+  avatar_url: string | null
+}
+
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom'
+export type RecurrenceDueMode   = 'create_plus_offset' | 'schedule_date'
+export type TaskIoDirection     = 'import' | 'export'
+export type TaskIoStatus        = 'queued' | 'processing' | 'completed' | 'failed'
+
+export interface TaskChecklistItem {
+  id: UUID
+  organization_id: UUID
+  task_id: UUID
+  title: string
+  is_done: boolean
+  sort_order: number
+  completed_at?: string | null
+  completed_by?: UUID | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskComment {
+  id: UUID
+  organization_id: UUID
+  task_id: UUID
+  author_id: UUID
+  body: string
+  is_internal: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskCommentMention {
+  id: UUID
+  organization_id: UUID
+  comment_id: UUID
+  mentioned_id: UUID
+  created_at: string
+}
+
+export interface TaskAttachment {
+  id: UUID
+  organization_id: UUID
+  task_id: UUID
+  file_url: string
+  file_name: string
+  file_size?: number | null
+  mime_type?: string | null
+  captured_on_close: boolean
+  uploaded_by: UUID
+  created_at: string
+}
+
+export interface TaskFollower {
+  id: UUID
+  organization_id: UUID
+  task_id: UUID
+  follower_id: UUID
+  created_at: string
+}
+
+export interface TaskTagLink {
+  id: UUID
+  organization_id: UUID
+  task_id: UUID
+  tag_id: UUID
+  created_at: string
+}
+
+export interface RepeatedTaskTemplate {
+  id: UUID
+  organization_id: UUID
+  name: string
+  description?: string | null
+  frequency: RecurrenceFrequency
+  interval_count: number
+  /** 0 = Sunday … 6 = Saturday, used by weekly schedules. */
+  weekdays: number[]
+  day_of_month?: number | null
+  month_of_year?: number | null
+  starts_on: string
+  ends_on?: string | null
+  create_time?: string | null
+  priority: Priority
+  category_id?: UUID | null
+  assigned_to_id?: UUID | null
+  event_id?: UUID | null
+  /** Overrides task_workspace_settings.repeat_due_mode when set. */
+  due_mode?: RecurrenceDueMode | null
+  due_offset_hours?: number | null
+  is_archived: boolean
+  last_generated_at?: string | null
+  next_run_at?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+export interface RepeatedTaskRun {
+  id: UUID
+  organization_id: UUID
+  template_id: UUID
+  generated_task_id?: UUID | null
+  scheduled_for: string
+  generated_at: string
+  skipped_reason?: string | null
+}
+
+export interface TaskIoLog {
+  id: UUID
+  organization_id: UUID
+  direction: TaskIoDirection
+  performed_by: UUID
+  file_name?: string | null
+  row_count?: number | null
+  status: TaskIoStatus
+  info?: string | null
+  created_at: string
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * Projects (migration 032)
+ *
+ * A project is a container for work that is NOT tied to an event: its own
+ * members, workflow steps, custom fields, close requirements and chat channel.
+ * ─────────────────────────────────────────────────────────────────────────── */
+
+export type ProjectStatus = 'active' | 'archived' | 'completed'
+export type ProjectMemberRole = 'admin' | 'member' | 'viewer'
+export type StepOwnerMode = 'single' | 'any_member' | 'all_members'
+export type ProjectFieldType =
+  | 'text' | 'number' | 'yes_no' | 'dropdown' | 'multiple_choice'
+  | 'date' | 'date_time' | 'decimal' | 'link' | 'upload' | 'link_with_master'
+export type ChannelVisibility = 'public' | 'private'
+export type ChannelReportType = 'tasks_summary' | 'overdue'
+export type ChannelNotification = 'quiet' | 'notify_channel'
+
+export interface Project {
+  id: UUID
+  organization_id: UUID
+  name: string
+  /** Short handle, unique per org, e.g. "WR" for "website redesign". */
+  code: string
+  description: string | null
+  color: string
+  status: ProjectStatus
+  /** Set only when the project exists to support one event. */
+  event_id: UUID | null
+  chat_enabled: boolean
+  chat_channel_id: UUID | null
+  created_by: UUID
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectMember {
+  id: UUID
+  organization_id: UUID
+  project_id: UUID
+  profile_id: UUID
+  role: ProjectMemberRole
+  added_at: string
+}
+
+export interface ProjectStep {
+  id: UUID
+  organization_id: UUID
+  project_id: UUID
+  name: string
+  color: string
+  sort_order: number
+  owner_id: UUID | null
+  owner_mode: StepOwnerMode
+  time_limit_minutes: number | null
+  /** Defers the time limit to whoever starts the step. */
+  pick_at_runtime: boolean
+  allow_reopen: boolean
+  /** When true the step uses its own close requirements, not the project's. */
+  override_validation: boolean
+  approval_on_entry: boolean
+  /** Null means "nothing — this is the last step". */
+  next_step_id: UUID | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectStepApprover {
+  id: UUID
+  organization_id: UUID
+  step_id: UUID
+  approver_id: UUID
+  created_at: string
+}
+
+export interface ProjectCustomField {
+  id: UUID
+  organization_id: UUID
+  project_id: UUID
+  label: string
+  field_key: string
+  field_type: ProjectFieldType
+  /** jsonb array of `{ label, value }` for dropdown / multiple_choice. */
+  options: unknown
+  is_required: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectValidation {
+  project_id: UUID
+  organization_id: UUID
+  close_geo_location: CloseRequirementLevel
+  close_attachment: CloseRequirementLevel
+  close_comment: CloseRequirementLevel
+  close_image_capture: CloseRequirementLevel
+  allow_multiple_photos: boolean
+  camera_only: boolean
+  updated_at: string
+}
+
+export interface ProjectStepValidation {
+  step_id: UUID
+  organization_id: UUID
+  close_geo_location: CloseRequirementLevel
+  close_attachment: CloseRequirementLevel
+  close_comment: CloseRequirementLevel
+  close_image_capture: CloseRequirementLevel
+  allow_multiple_photos: boolean
+  camera_only: boolean
+  updated_at: string
+}
+
+/** One entry inside `ProjectTemplate.steps`. */
+export interface ProjectTemplateStep {
+  name: string
+  color?: string
+  tasks?: { title: string; priority?: Priority }[]
+}
+
+export interface ProjectTemplate {
+  id: UUID
+  /** Null marks a system template, visible to every organization. */
+  organization_id: UUID | null
+  name: string
+  category: string | null
+  description: string | null
+  icon: string | null
+  steps: ProjectTemplateStep[]
+  is_system: boolean
+  sort_order: number
+  created_at: string
+}
+
+export interface ChatChannel {
+  id: UUID
+  organization_id: UUID
+  name: string
+  visibility: ChannelVisibility
+  created_by: UUID
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ChatChannelMember {
+  id: UUID
+  organization_id: UUID
+  channel_id: UUID
+  profile_id: UUID
+  joined_at: string
+}
+
+export interface ProjectChannelReport {
+  id: UUID
+  organization_id: UUID
+  project_id: UUID
+  report_type: ChannelReportType
+  is_enabled: boolean
+  /** 0 = Sunday .. 6 = Saturday. */
+  days: number[]
+  send_at: string
+  timezone: string
+  notification: ChannelNotification
+  /** Overdue report only: also @-mention the people who are late. */
+  notify_assignees: boolean
+  last_sent_at: string | null
+  created_at: string
+  updated_at: string
 }

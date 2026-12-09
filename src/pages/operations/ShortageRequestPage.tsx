@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -40,6 +40,9 @@ const newItemSchema = z.object({
 type NewItemFormValues = z.infer<typeof newItemSchema>
 
 export function ShortageRequestPage() {
+  // Both request forms repeat field names (Priority, Reason, Notes), so ids
+  // are prefixed per form as well as scoped to this instance.
+  const uid = useId()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const planId = id ?? ''
@@ -176,21 +179,21 @@ export function ShortageRequestPage() {
 
         {showForm && (
           <div className="card p-6 border-2 border-brand-100">
-            <h2 className="font-bold text-slate-900 text-lg mb-4 flex items-center gap-2">
+            <h2 className="font-bold text-slate-900 dark:text-slate-100 text-lg mb-4 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-amber-500" />
               Report Shortage / Additional Requirement
             </h2>
 
             {/* Request type toggle */}
-            <div className="flex gap-2 p-1 bg-slate-100 rounded-xl mb-5 w-fit">
+            <div className="flex gap-2 p-1 bg-slate-100 dark:bg-slate-700 rounded-xl mb-5 w-fit">
               <button
                 type="button"
                 onClick={() => setRequestType('existing')}
                 className={cn(
                   'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all',
                   requestType === 'existing'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                 )}
               >
                 Existing Item
@@ -201,8 +204,8 @@ export function ShortageRequestPage() {
                 className={cn(
                   'flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all',
                   requestType === 'new'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                 )}
               >
                 <PackageSearch className="w-3.5 h-3.5" /> New Item (not in list)
@@ -214,16 +217,16 @@ export function ShortageRequestPage() {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="label">Item *</label>
-                    <select {...register('itemId')} className={cn('input', errors.itemId && 'input-error')}>
+                    <label htmlFor={`${uid}-exist-item`} className="label">Item *</label>
+                    <select id={`${uid}-exist-item`} {...register('itemId')} className={cn('input', errors.itemId && 'input-error')}>
                       <option value="">Select item…</option>
                       {items.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
                     </select>
                     {errors.itemId && <p className="error-msg">{errors.itemId.message}</p>}
                   </div>
                   <div>
-                    <label className="label">Priority *</label>
-                    <select {...register('priority')} className="input">
+                    <label htmlFor={`${uid}-exist-priority`} className="label">Priority *</label>
+                    <select id={`${uid}-exist-priority`} {...register('priority')} className="input">
                       <option value="critical">Critical</option>
                       <option value="high">High</option>
                       <option value="medium">Medium</option>
@@ -231,8 +234,9 @@ export function ShortageRequestPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="label">Additional Quantity Required *</label>
+                    <label htmlFor={`${uid}-exist-qty`} className="label">Additional Quantity Required *</label>
                     <input
+                      id={`${uid}-exist-qty`}
                       {...register('additionalQty')}
                       type="number"
                       className={cn('input', errors.additionalQty && 'input-error')}
@@ -241,13 +245,14 @@ export function ShortageRequestPage() {
                     {errors.additionalQty && <p className="error-msg">{errors.additionalQty.message}</p>}
                   </div>
                   <div>
-                    <label className="label">Needed By</label>
-                    <input {...register('neededBy')} type="datetime-local" className="input" />
+                    <label htmlFor={`${uid}-exist-needed`} className="label">Needed By</label>
+                    <input id={`${uid}-exist-needed`} {...register('neededBy')} type="datetime-local" className="input" />
                   </div>
                 </div>
                 <div>
-                  <label className="label">Reason *</label>
+                  <label htmlFor={`${uid}-exist-reason`} className="label">Reason *</label>
                   <textarea
+                    id={`${uid}-exist-reason`}
                     {...register('reason')}
                     rows={2}
                     className={cn('input resize-none', errors.reason && 'input-error')}
@@ -256,8 +261,8 @@ export function ShortageRequestPage() {
                   {errors.reason && <p className="error-msg">{errors.reason.message}</p>}
                 </div>
                 <div>
-                  <label className="label">Notes</label>
-                  <input {...register('notes')} className="input" placeholder="Additional notes…" />
+                  <label htmlFor={`${uid}-exist-notes`} className="label">Notes</label>
+                  <input id={`${uid}-exist-notes`} {...register('notes')} className="input" placeholder="Additional notes…" />
                 </div>
                 <div className="flex items-center gap-3 justify-end pt-2">
                   <button type="button" onClick={() => { setShowForm(false); reset() }} className="btn btn-secondary">Cancel</button>
@@ -277,29 +282,29 @@ export function ShortageRequestPage() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="md:col-span-2">
-                    <label className="label">Item Name *</label>
-                    <input {...regNew('itemName')} className={cn('input', errNew.itemName && 'input-error')} placeholder="e.g. Extension Cords, Podium, Banners" />
+                    <label htmlFor={`${uid}-new-name`} className="label">Item Name *</label>
+                    <input id={`${uid}-new-name`} {...regNew('itemName')} className={cn('input', errNew.itemName && 'input-error')} placeholder="e.g. Extension Cords, Podium, Banners" />
                     {errNew.itemName && <p className="error-msg">{errNew.itemName.message}</p>}
                   </div>
                   <div>
-                    <label className="label">Unit *</label>
-                    <input {...regNew('unit')} className="input" placeholder="nos, pcs, kg…" />
+                    <label htmlFor={`${uid}-new-unit`} className="label">Unit *</label>
+                    <input id={`${uid}-new-unit`} {...regNew('unit')} className="input" placeholder="nos, pcs, kg…" />
                   </div>
                   <div>
-                    <label className="label">Quantity Needed *</label>
-                    <input type="number" min="1" {...regNew('qtyNeeded')} className={cn('input', errNew.qtyNeeded && 'input-error')} />
+                    <label htmlFor={`${uid}-new-qty`} className="label">Quantity Needed *</label>
+                    <input id={`${uid}-new-qty`} type="number" min="1" {...regNew('qtyNeeded')} className={cn('input', errNew.qtyNeeded && 'input-error')} />
                     {errNew.qtyNeeded && <p className="error-msg">{errNew.qtyNeeded.message}</p>}
                   </div>
                   <div>
-                    <label className="label">Item Type</label>
-                    <select {...regNew('itemType')} className="input">
+                    <label htmlFor={`${uid}-new-type`} className="label">Item Type</label>
+                    <select id={`${uid}-new-type`} {...regNew('itemType')} className="input">
                       <option value="consumable">Consumable</option>
                       <option value="reusable">Reusable</option>
                     </select>
                   </div>
                   <div>
-                    <label className="label">Priority *</label>
-                    <select {...regNew('priority')} className="input">
+                    <label htmlFor={`${uid}-new-priority`} className="label">Priority *</label>
+                    <select id={`${uid}-new-priority`} {...regNew('priority')} className="input">
                       <option value="critical">Critical</option>
                       <option value="high">High</option>
                       <option value="medium">Medium</option>
@@ -307,13 +312,14 @@ export function ShortageRequestPage() {
                     </select>
                   </div>
                   <div className="md:col-span-2">
-                    <label className="label">Needed By</label>
-                    <input {...regNew('neededBy')} type="datetime-local" className="input" />
+                    <label htmlFor={`${uid}-new-needed`} className="label">Needed By</label>
+                    <input id={`${uid}-new-needed`} {...regNew('neededBy')} type="datetime-local" className="input" />
                   </div>
                 </div>
                 <div>
-                  <label className="label">Reason *</label>
+                  <label htmlFor={`${uid}-new-reason`} className="label">Reason *</label>
                   <textarea
+                    id={`${uid}-new-reason`}
                     {...regNew('reason')}
                     rows={2}
                     className={cn('input resize-none', errNew.reason && 'input-error')}
@@ -322,8 +328,8 @@ export function ShortageRequestPage() {
                   {errNew.reason && <p className="error-msg">{errNew.reason.message}</p>}
                 </div>
                 <div>
-                  <label className="label">Notes</label>
-                  <input {...regNew('notes')} className="input" placeholder="Supplier suggestion, specs…" />
+                  <label htmlFor={`${uid}-new-notes`} className="label">Notes</label>
+                  <input id={`${uid}-new-notes`} {...regNew('notes')} className="input" placeholder="Supplier suggestion, specs…" />
                 </div>
                 <div className="flex items-center gap-3 justify-end pt-2">
                   <button type="button" onClick={() => { setShowForm(false); resetNew() }} className="btn btn-secondary">Cancel</button>
@@ -345,7 +351,7 @@ export function ShortageRequestPage() {
         {!isLoading && shortages.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <Check className="w-10 h-10 mx-auto mb-3 opacity-30 text-emerald-400" />
-            <p className="font-semibold text-slate-600">No shortage requests</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No shortage requests</p>
             <p className="text-sm mt-1">All materials are accounted for</p>
           </div>
         )}
@@ -356,14 +362,14 @@ export function ShortageRequestPage() {
               <div className="flex items-start gap-4 flex-wrap">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <h3 className="font-bold text-slate-900 text-lg">
+                    <h3 className="font-bold text-slate-900 dark:text-slate-100 text-lg">
                       {s.event_checklist_items?.name ?? 'Item'}
                     </h3>
                     <PriorityBadge priority={s.priority as Priority} />
                     <ShortageStatusBadge status={s.status} />
                   </div>
-                  <p className="text-sm text-slate-600">{s.reason}</p>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 flex-wrap">
+                  <p className="text-sm text-slate-600 dark:text-slate-400">{s.reason}</p>
+                  <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                     <span>Current: <strong>{s.current_qty}</strong></span>
                     <span>Additional: <strong className="text-red-600">+{s.additional_qty_requested}</strong></span>
                     {s.approved_qty && <span>Approved: <strong className="text-emerald-600">{s.approved_qty}</strong></span>}
@@ -371,7 +377,7 @@ export function ShortageRequestPage() {
                     <span>{timeAgo(s.created_at)}</span>
                   </div>
                   {s.review_notes && (
-                    <p className="mt-2 text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-lg px-3 py-2">
                       <MessageCircle className="w-3 h-3 inline mr-1" />{s.review_notes}
                     </p>
                   )}
@@ -415,16 +421,16 @@ export function ShortageRequestPage() {
               </div>
 
               {s.shortage_request_actions?.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-slate-50">
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Action History</p>
+                <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-3">Action History</p>
                   <div className="space-y-2">
                     {(s.shortage_request_actions as any[]).map((a: any) => (
                       <div key={a.id} className="flex items-start gap-3 text-sm">
                         <span className="w-2 h-2 rounded-full bg-brand-400 mt-1.5 shrink-0" />
                         <div>
-                          <span className="font-semibold text-slate-700">{a.profiles?.full_name ?? 'Unknown'}</span>
-                          {' '}<span className="text-slate-600 capitalize">{a.action_type}</span>
-                          {a.notes && <span className="text-slate-500"> — {a.notes}</span>}
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">{a.profiles?.full_name ?? 'Unknown'}</span>
+                          {' '}<span className="text-slate-600 dark:text-slate-400 capitalize">{a.action_type}</span>
+                          {a.notes && <span className="text-slate-500 dark:text-slate-400"> — {a.notes}</span>}
                           <span className="text-slate-400 ml-2">{timeAgo(a.created_at)}</span>
                         </div>
                       </div>
@@ -445,12 +451,12 @@ export function ShortageRequestPage() {
               {actionModal.status === 'approved'
                 ? <PackagePlus className="w-5 h-5 text-emerald-600" />
                 : <X className="w-5 h-5 text-red-500" />}
-              <h2 className="font-bold text-slate-900">
+              <h2 className="font-bold text-slate-900 dark:text-slate-100">
                 {actionModal.status === 'approved' ? 'Approve Shortage' : 'Reject Request'}
               </h2>
             </div>
-            <p className="text-sm text-slate-500 mb-4">
-              Item: <span className="font-semibold text-slate-800">{actionModal.itemName}</span>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+              Item: <span className="font-semibold text-slate-800 dark:text-slate-200">{actionModal.itemName}</span>
               {actionModal.status === 'approved' && (
                 <> · Requested: <span className="font-semibold text-red-600">+{actionModal.requestedQty}</span></>
               )}
@@ -458,8 +464,9 @@ export function ShortageRequestPage() {
 
             {actionModal.status === 'approved' && (
               <div className="mb-4">
-                <label className="label">Approved Qty *</label>
+                <label htmlFor={`${uid}-approved-qty`} className="label">Approved Qty *</label>
                 <input
+                  id={`${uid}-approved-qty`}
                   type="number"
                   value={approvedQty}
                   onChange={e => setApprovedQty(e.target.value)}

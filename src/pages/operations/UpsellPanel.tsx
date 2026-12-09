@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import {
   useDownstreamUpsells,
   useUpsellStats,
@@ -30,6 +30,7 @@ const emptyForm = {
 }
 
 export function UpsellPanel({ eventId, isAdmin }: Props) {
+  const uid = useId()
   const { data: upsells = [], isLoading, isError, refetch } = useDownstreamUpsells(eventId)
   const { data: stats } = useUpsellStats(eventId)
   const { data: allEvents = [] } = useEvents()
@@ -107,9 +108,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
   return (
     <div className="space-y-4">
       {/* Info banner */}
-      <div className="flex items-start gap-2 bg-blue-50 border border-blue-100 rounded-lg p-3">
-        <Info className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
-        <p className="text-xs text-blue-700">
+      <div className="flex items-start gap-2 bg-brand-50 dark:bg-brand-900/20 border border-brand-100 dark:border-brand-800 rounded-lg p-3">
+        <Info className="w-4 h-4 text-brand-500 mt-0.5 shrink-0" />
+        <p className="text-xs text-brand-700 dark:text-brand-400">
           Upsell tracking shows downstream revenue — when attendees of this event later purchase other programs.
           This helps measure true ROI beyond direct event revenue.
         </p>
@@ -127,14 +128,14 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
           <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Upsell Count</p>
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-brand-500" />
-            <p className="text-lg font-bold text-slate-900">{stats?.upsellCount ?? 0}</p>
+            <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{stats?.upsellCount ?? 0}</p>
           </div>
         </div>
         <div className="card p-4 space-y-1">
           <p className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Avg Days to Convert</p>
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-amber-500" />
-            <p className="text-lg font-bold text-slate-900">
+            <p className="text-lg font-bold text-slate-900 dark:text-slate-100">
               {stats?.avgDaysBetween ?? 0}<span className="text-xs text-slate-400 ml-1">days</span>
             </p>
           </div>
@@ -146,10 +147,10 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-slate-500">
+              <tr className="border-b text-left text-xs text-slate-500 dark:text-slate-400">
                 <th className="pb-2 pr-3 font-medium">Attendee</th>
                 <th className="pb-2 pr-3 font-medium text-right">Source (₹)</th>
-                <th className="pb-2 px-2 font-medium text-center w-8"></th>
+                <th className="pb-2 px-2 font-medium text-center w-8"><span className="sr-only">Direction</span></th>
                 <th className="pb-2 pr-3 font-medium">Target Event</th>
                 <th className="pb-2 pr-3 font-medium text-right">Target (₹)</th>
                 <th className="pb-2 pr-3 font-medium text-right">Days</th>
@@ -158,26 +159,26 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
             </thead>
             <tbody>
               {upsells.map((u: any) => (
-                <tr key={u.id} className="border-b border-slate-50 hover:bg-slate-50">
+                <tr key={u.id} className="border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800">
                   <td className="py-2.5 pr-3">
-                    <p className="font-medium text-slate-900">{u.attendee_name}</p>
+                    <p className="font-medium text-slate-900 dark:text-slate-100">{u.attendee_name}</p>
                     {u.attendee_email && (
                       <p className="text-[11px] text-slate-400">{u.attendee_email}</p>
                     )}
                   </td>
-                  <td className="py-2.5 pr-3 text-right font-mono text-slate-700">
+                  <td className="py-2.5 pr-3 text-right font-mono text-slate-700 dark:text-slate-300">
                     {formatCurrency(Number(u.source_amount))}
                   </td>
                   <td className="py-2.5 px-2 text-center">
                     <ArrowRight className="w-3.5 h-3.5 text-slate-300 mx-auto" />
                   </td>
                   <td className="py-2.5 pr-3">
-                    <p className="text-slate-700">{u.target_event?.title ?? '—'}</p>
+                    <p className="text-slate-700 dark:text-slate-300">{u.target_event?.title ?? '—'}</p>
                   </td>
                   <td className="py-2.5 pr-3 text-right font-mono text-emerald-600 font-semibold">
                     {formatCurrency(Number(u.target_amount))}
                   </td>
-                  <td className="py-2.5 pr-3 text-right text-slate-500">
+                  <td className="py-2.5 pr-3 text-right text-slate-500 dark:text-slate-400">
                     {u.days_between != null ? u.days_between : '—'}
                   </td>
                   <td className="py-2.5 text-right">
@@ -212,7 +213,7 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
       {upsells.length === 0 && !showForm && (
         <div className="text-center py-8 text-slate-400">
           <TrendingUp className="w-8 h-8 mx-auto mb-2 opacity-40" />
-          <p className="text-sm text-slate-500">No upsell data recorded</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">No upsell data recorded</p>
           <p className="text-xs mt-1">
             Track attendees who go on to purchase other programs to see the true lifetime value of this event.
           </p>
@@ -221,20 +222,21 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
 
       {/* Add / Edit Form */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-slate-50 rounded-xl p-4 space-y-3 border">
+        <form onSubmit={handleSubmit} className="bg-slate-50 dark:bg-slate-800 rounded-xl p-4 space-y-3 border">
           <div className="flex items-center justify-between mb-1">
-            <h4 className="text-sm font-semibold text-slate-700">
+            <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
               {editId ? 'Edit Upsell Record' : 'Add Upsell Record'}
             </h4>
-            <button type="button" onClick={resetForm} className="p-1 text-slate-400 hover:text-slate-600">
-              <X className="w-4 h-4" />
+            <button type="button" onClick={resetForm} aria-label="Close upsell form" className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Attendee Name *</label>
+              <label htmlFor={`${uid}-name`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Attendee Name *</label>
               <input
+                id={`${uid}-name`}
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.attendee_name}
                 onChange={e => setForm(f => ({ ...f, attendee_name: e.target.value }))}
@@ -243,8 +245,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Email</label>
+              <label htmlFor={`${uid}-email`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Email</label>
               <input
+                id={`${uid}-email`}
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.attendee_email}
                 onChange={e => setForm(f => ({ ...f, attendee_email: e.target.value }))}
@@ -253,8 +256,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Phone</label>
+              <label htmlFor={`${uid}-phone`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Phone</label>
               <input
+                id={`${uid}-phone`}
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.attendee_phone}
                 onChange={e => setForm(f => ({ ...f, attendee_phone: e.target.value }))}
@@ -265,8 +269,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Paid at this event (₹)</label>
+              <label htmlFor={`${uid}-source-amount`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Paid at this event (₹)</label>
               <input
+                id={`${uid}-source-amount`}
                 type="number"
                 min="0"
                 step="1"
@@ -277,8 +282,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Target Event *</label>
+              <label htmlFor={`${uid}-target-event`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Target Event *</label>
               <select
+                id={`${uid}-target-event`}
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.target_event_id}
                 onChange={e => setForm(f => ({ ...f, target_event_id: e.target.value }))}
@@ -294,8 +300,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Paid at target event (₹)</label>
+              <label htmlFor={`${uid}-target-amount`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Paid at target event (₹)</label>
               <input
+                id={`${uid}-target-amount`}
                 type="number"
                 min="0"
                 step="1"
@@ -306,8 +313,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Days between</label>
+              <label htmlFor={`${uid}-days`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Days between</label>
               <input
+                id={`${uid}-days`}
                 type="number"
                 min="0"
                 className="w-full border rounded-lg px-3 py-2 text-sm"
@@ -317,8 +325,9 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-slate-600 mb-1 block">Notes</label>
+              <label htmlFor={`${uid}-notes`} className="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1 block">Notes</label>
               <input
+                id={`${uid}-notes`}
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.notes}
                 onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
@@ -344,7 +353,7 @@ export function UpsellPanel({ eventId, isAdmin }: Props) {
                 <><Check className="w-3.5 h-3.5" /> {editId ? 'Update' : 'Add'}</>
               )}
             </button>
-            <button type="button" onClick={resetForm} className="px-3 py-2 text-sm text-slate-500 hover:text-slate-700">
+            <button type="button" onClick={resetForm} className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300">
               Cancel
             </button>
           </div>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -45,6 +45,7 @@ const priorityColors: Record<string, string> = {
 }
 
 export function TemplatesPage() {
+  const uid = useId()
   const { data: templates = [], isLoading } = useTemplates()
   const { data: plans = [] } = useOperationPlans()
   const createTemplate = useCreateTemplate()
@@ -170,7 +171,7 @@ export function TemplatesPage() {
         {!isLoading && templates.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <BookOpen className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No templates yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No templates yet</p>
             <p className="text-sm mt-1 mb-4">Create reusable checklists to speed up event planning</p>
             <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
               <Plus className="w-4 h-4" /> New Template
@@ -206,11 +207,11 @@ export function TemplatesPage() {
                               className="input py-1 text-sm font-semibold flex-1 min-w-0"
                               placeholder="Template name"
                             />
-                            <button onClick={() => commitEdit(tpl.id, tpl.event_category)} className="btn btn-primary btn-sm px-2" disabled={updateMeta.isPending}>
-                              {updateMeta.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                            <button onClick={() => commitEdit(tpl.id, tpl.event_category)} className="btn btn-primary btn-sm px-2" disabled={updateMeta.isPending} aria-label={`Save name for ${tpl.name}`}>
+                              {updateMeta.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Check className="w-3.5 h-3.5" aria-hidden="true" />}
                             </button>
-                            <button onClick={cancelEdit} className="btn btn-ghost btn-sm px-2">
-                              <X className="w-3.5 h-3.5" />
+                            <button onClick={cancelEdit} className="btn btn-ghost btn-sm px-2" aria-label="Cancel renaming">
+                              <X className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                           </div>
                           <select
@@ -224,7 +225,7 @@ export function TemplatesPage() {
                       ) : (
                         <>
                           <div className="flex items-center gap-1.5">
-                            <p className="font-bold text-slate-900 truncate">{tpl.name}</p>
+                            <p className="font-bold text-slate-900 dark:text-slate-100 truncate">{tpl.name}</p>
                             {!tpl.is_system && (
                               <button
                                 onClick={() => startEdit(tpl.id, tpl.name, tpl.event_category)}
@@ -269,7 +270,7 @@ export function TemplatesPage() {
 
                 {/* Expanded items */}
                 {isExpanded && (
-                  <div className="border-t border-slate-100 bg-slate-50/50 p-5 flex flex-col gap-4">
+                  <div className="border-t border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 p-5 flex flex-col gap-4">
 
                     {/* Items list */}
                     {items.length === 0 && (
@@ -278,10 +279,10 @@ export function TemplatesPage() {
                     {items.length > 0 && (
                       <div className="flex flex-col gap-2">
                         {items.map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between gap-3 bg-white rounded-xl px-4 py-3 shadow-sm">
+                          <div key={idx} className="flex items-center justify-between gap-3 bg-white dark:bg-slate-800 rounded-xl px-4 py-3 shadow-sm">
                             <div className="flex items-center gap-2 min-w-0">
                               <CheckSquare className={cn('w-4 h-4 shrink-0', item.is_critical ? 'text-red-500' : 'text-slate-400')} />
-                              <span className="font-medium text-slate-800 truncate">{item.name}</span>
+                              <span className="font-medium text-slate-800 dark:text-slate-200 truncate">{item.name}</span>
                               <span className="text-xs text-slate-400 shrink-0">{item.required_qty} {item.unit}</span>
                               <span className={`badge ${priorityColors[item.priority]} shrink-0`}>{item.priority}</span>
                             </div>
@@ -302,33 +303,33 @@ export function TemplatesPage() {
                     {!tpl.is_system && (
                       <form
                         onSubmit={itemForm.handleSubmit(v => onAddItem(tpl.id, items, v))}
-                        className="bg-white rounded-xl p-4 shadow-sm"
+                        className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-sm"
                       >
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Add Item</p>
+                        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-3">Add Item</p>
                         <div className="grid grid-cols-2 gap-3">
                           <div className="col-span-2 md:col-span-1">
-                            <label className="label">Item Name</label>
-                            <input {...itemForm.register('name')} className="input" placeholder="e.g. Projector" />
+                            <label htmlFor={`${uid}-${tpl.id}-name`} className="label">Item Name</label>
+                            <input id={`${uid}-${tpl.id}-name`} {...itemForm.register('name')} className="input" placeholder="e.g. Projector" />
                             {itemForm.formState.errors.name && <p className="text-red-500 text-xs mt-1">{itemForm.formState.errors.name.message}</p>}
                           </div>
                           <div>
-                            <label className="label">Unit</label>
-                            <input {...itemForm.register('unit')} className="input" placeholder="nos, kg…" />
+                            <label htmlFor={`${uid}-${tpl.id}-unit`} className="label">Unit</label>
+                            <input id={`${uid}-${tpl.id}-unit`} {...itemForm.register('unit')} className="input" placeholder="nos, kg…" />
                           </div>
                           <div>
-                            <label className="label">Qty</label>
-                            <input type="number" min="1" {...itemForm.register('required_qty')} className="input" />
+                            <label htmlFor={`${uid}-${tpl.id}-qty`} className="label">Qty</label>
+                            <input id={`${uid}-${tpl.id}-qty`} type="number" min="1" {...itemForm.register('required_qty')} className="input" />
                           </div>
                           <div>
-                            <label className="label">Type</label>
-                            <select {...itemForm.register('item_type')} className="input">
+                            <label htmlFor={`${uid}-${tpl.id}-type`} className="label">Type</label>
+                            <select id={`${uid}-${tpl.id}-type`} {...itemForm.register('item_type')} className="input">
                               <option value="reusable">Reusable</option>
                               <option value="consumable">Consumable</option>
                             </select>
                           </div>
                           <div>
-                            <label className="label">Priority</label>
-                            <select {...itemForm.register('priority')} className="input">
+                            <label htmlFor={`${uid}-${tpl.id}-priority`} className="label">Priority</label>
+                            <select id={`${uid}-${tpl.id}-priority`} {...itemForm.register('priority')} className="input">
                               <option value="low">Low</option>
                               <option value="medium">Medium</option>
                               <option value="high">High</option>
@@ -337,11 +338,11 @@ export function TemplatesPage() {
                           </div>
                           <div className="col-span-2 flex items-center gap-2">
                             <input type="checkbox" id={`crit-${tpl.id}`} {...itemForm.register('is_critical')} className="rounded" />
-                            <label htmlFor={`crit-${tpl.id}`} className="text-sm text-slate-600">Mark as critical</label>
+                            <label htmlFor={`crit-${tpl.id}`} className="text-sm text-slate-600 dark:text-slate-400">Mark as critical</label>
                           </div>
                           <div className="col-span-2">
-                            <label className="label">Notes <span className="text-slate-400 font-normal">(optional)</span></label>
-                            <input {...itemForm.register('notes')} className="input" placeholder="Any extra info…" />
+                            <label htmlFor={`${uid}-${tpl.id}-notes`} className="label">Notes <span className="text-slate-400 font-normal">(optional)</span></label>
+                            <input id={`${uid}-${tpl.id}-notes`} {...itemForm.register('notes')} className="input" placeholder="Any extra info…" />
                           </div>
                         </div>
                         <div className="flex justify-end mt-3">
@@ -367,25 +368,25 @@ export function TemplatesPage() {
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <Copy className="w-5 h-5 text-brand-500" />
-                <h2 className="text-lg font-bold text-slate-900">New Template</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">New Template</h2>
               </div>
-              <button onClick={() => setShowCreate(false)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+              <button onClick={() => setShowCreate(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={createForm.handleSubmit(onCreateTemplate)} className="space-y-4">
               <div>
-                <label className="label">Template Name</label>
-                <input {...createForm.register('name')} className="input" placeholder="e.g. Wedding Setup Checklist" />
+                <label htmlFor={`${uid}-tpl-name`} className="label">Template Name</label>
+                <input id={`${uid}-tpl-name`} {...createForm.register('name')} className="input" placeholder="e.g. Wedding Setup Checklist" />
                 {createForm.formState.errors.name && <p className="text-red-500 text-xs mt-1">{createForm.formState.errors.name.message}</p>}
               </div>
               <div>
-                <label className="label">Event Category</label>
-                <select {...createForm.register('event_category')} className="input">
+                <label htmlFor={`${uid}-tpl-category`} className="label">Event Category</label>
+                <select id={`${uid}-tpl-category`} {...createForm.register('event_category')} className="input">
                   {EVENT_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
-                <label className="label">Description <span className="text-slate-400 font-normal">(optional)</span></label>
-                <input {...createForm.register('description')} className="input" placeholder="What this template is for…" />
+                <label htmlFor={`${uid}-tpl-desc`} className="label">Description <span className="text-slate-400 font-normal">(optional)</span></label>
+                <input id={`${uid}-tpl-desc`} {...createForm.register('description')} className="input" placeholder="What this template is for…" />
               </div>
               <div className="flex gap-3 pt-2">
                 <button type="button" onClick={() => setShowCreate(false)} className="btn btn-secondary flex-1">Cancel</button>
@@ -406,11 +407,11 @@ export function TemplatesPage() {
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <Zap className="w-5 h-5 text-brand-500" />
-                <h2 className="text-lg font-bold text-slate-900">Apply Template</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Apply Template</h2>
               </div>
-              <button onClick={() => setApplyingId(null)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+              <button onClick={() => setApplyingId(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"><X className="w-5 h-5" /></button>
             </div>
-            <p className="text-sm text-slate-500 mb-4">
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
               Select an operation plan to add this template's items to its checklist.
             </p>
             {plans.length === 0 ? (

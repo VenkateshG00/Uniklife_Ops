@@ -35,9 +35,9 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 export function PriorityBadge({ priority }: { priority: Priority }) {
   const map: Record<Priority, string> = {
     critical: 'bg-red-600 text-white',
-    high:     'bg-orange-100 text-orange-700',
-    medium:   'bg-amber-100 text-amber-700',
-    low:      'bg-slate-100 text-slate-500',
+    high:     'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+    medium:   'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+    low:      'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400',
   }
   return (
     <span className={cn('badge', map[priority])}>

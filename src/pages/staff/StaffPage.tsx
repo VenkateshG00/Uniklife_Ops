@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -37,6 +37,9 @@ const linkSchema = z.object({
 type LinkForm = z.infer<typeof linkSchema>
 
 export function StaffPage() {
+  // Two forms in this modal share label text (Full Name, Role, Job Title,
+  // Phone), so ids carry a per-form prefix as well as the instance id.
+  const uid = useId()
   const { data: staff, isLoading } = useStaff()
   const createDirect = useCreateStaffDirect()
   const genLink = useGenerateInviteLink()
@@ -123,7 +126,7 @@ export function StaffPage() {
         {!isLoading && (!staff || staff.length === 0) && (
           <div className="card p-12 text-center text-slate-400">
             <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No staff members yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No staff members yet</p>
             <p className="text-sm mt-1">Add team members to get started</p>
           </div>
         )}
@@ -136,7 +139,7 @@ export function StaffPage() {
                   {s.full_name?.charAt(0) ?? '?'}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-slate-900">{s.full_name}</p>
+                  <p className="font-bold text-slate-900 dark:text-slate-100">{s.full_name}</p>
                   <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                     {(s as any).job_title ? (
                       <span className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-200 rounded-full px-2 py-0.5">
@@ -170,7 +173,7 @@ export function StaffPage() {
                     className="input input-sm flex-1 text-xs"
                     placeholder="e.g. CEO, HR, Finance Control"
                     onKeyDown={e => { if (e.key === 'Enter') saveJobTitle(s.id); if (e.key === 'Escape') setEditingId(null) }}
-                    autoFocus
+                    ref={el => el?.focus()}
                   />
                   <button onClick={() => saveJobTitle(s.id)} className="btn btn-primary btn-sm text-xs px-3">
                     {updateJobTitle.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}
@@ -179,14 +182,21 @@ export function StaffPage() {
                 </div>
               )}
 
-              <div className="space-y-1.5 text-sm text-slate-500">
+              <div className="space-y-1.5 text-sm text-slate-500 dark:text-slate-400">
+                {/* 033: email is denormalised onto profiles, so it reads straight off the row. */}
+                {s.email && (
+                  <p className="flex items-center gap-2 min-w-0">
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{s.email}</span>
+                  </p>
+                )}
                 {s.phone && (
                   <p className="flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5" /> {s.phone}
                   </p>
                 )}
-                {!s.phone && (
-                  <p className="flex items-center gap-2 text-slate-300">
+                {!s.phone && !s.email && (
+                  <p className="flex items-center gap-2 text-slate-300 dark:text-slate-600">
                     <Mail className="w-3.5 h-3.5" /> No contact info
                   </p>
                 )}
@@ -204,19 +214,19 @@ export function StaffPage() {
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-brand-500" />
-                <h2 className="text-lg font-bold text-slate-900">Add Staff Member</h2>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Add Staff Member</h2>
               </div>
-              <button onClick={closeModal} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              <button onClick={closeModal} aria-label="Close add staff dialog" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
             {/* Tabs */}
-            <div className="flex rounded-xl bg-slate-100 p-1 mb-5">
+            <div className="flex rounded-xl bg-slate-100 dark:bg-slate-700 p-1 mb-5">
               <button
                 onClick={() => setTab('direct')}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-semibold transition-all ${
-                  tab === 'direct' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  tab === 'direct' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <UserPlus className="w-3.5 h-3.5" /> Create Account
@@ -224,7 +234,7 @@ export function StaffPage() {
               <button
                 onClick={() => { setTab('link'); setGeneratedLink(null) }}
                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-semibold transition-all ${
-                  tab === 'link' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  tab === 'link' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
                 <Link2 className="w-3.5 h-3.5" /> Share Link
@@ -235,42 +245,42 @@ export function StaffPage() {
             {tab === 'direct' && (
               <form onSubmit={directForm.handleSubmit(onDirectSubmit)} className="space-y-4">
                 <div>
-                  <label className="label">Full Name</label>
-                  <input {...directForm.register('full_name')} className="input" placeholder="e.g. Ravi Kumar" />
+                  <label htmlFor={`${uid}-direct-name`} className="label">Full Name</label>
+                  <input {...directForm.register('full_name')} id={`${uid}-direct-name`} autoComplete="name" className="input" placeholder="e.g. Ravi Kumar" />
                   {directForm.formState.errors.full_name && (
                     <p className="text-red-500 text-xs mt-1">{directForm.formState.errors.full_name.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="label">Email</label>
-                  <input {...directForm.register('email')} type="email" className="input" placeholder="staff@example.com" />
+                  <label htmlFor={`${uid}-direct-email`} className="label">Email</label>
+                  <input {...directForm.register('email')} id={`${uid}-direct-email`} type="email" autoComplete="email" className="input" placeholder="staff@example.com" />
                   {directForm.formState.errors.email && (
                     <p className="text-red-500 text-xs mt-1">{directForm.formState.errors.email.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="label">Password</label>
-                  <input {...directForm.register('password')} type="password" className="input" placeholder="Min 8 characters" />
+                  <label htmlFor={`${uid}-direct-password`} className="label">Password</label>
+                  <input {...directForm.register('password')} id={`${uid}-direct-password`} type="password" autoComplete="new-password" className="input" placeholder="Min 8 characters" />
                   {directForm.formState.errors.password && (
                     <p className="text-red-500 text-xs mt-1">{directForm.formState.errors.password.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="label">Role</label>
-                  <select {...directForm.register('role')} className="input">
+                  <label htmlFor={`${uid}-direct-role`} className="label">Role</label>
+                  <select {...directForm.register('role')} id={`${uid}-direct-role`} className="input">
                     <option value="event_manager">Event Manager</option>
                     <option value="office_staff">Staff</option>
                     <option value="read_only">Read Only</option>
                   </select>
                 </div>
                 <div>
-                  <label className="label">Job Title <span className="text-slate-400 font-normal">(optional)</span></label>
-                  <input {...directForm.register('job_title')} className="input" placeholder="e.g. CEO, HR, Finance Control" />
+                  <label htmlFor={`${uid}-direct-job`} className="label">Job Title <span className="text-slate-400 font-normal">(optional)</span></label>
+                  <input {...directForm.register('job_title')} id={`${uid}-direct-job`} autoComplete="organization-title" className="input" placeholder="e.g. CEO, HR, Finance Control" />
                   <p className="text-xs text-slate-400 mt-1">Shown instead of role name in dropdowns and task cards</p>
                 </div>
                 <div>
-                  <label className="label">Phone <span className="text-slate-400 font-normal">(optional)</span></label>
-                  <input {...directForm.register('phone')} type="tel" className="input" placeholder="+91 98765 43210" />
+                  <label htmlFor={`${uid}-direct-phone`} className="label">Phone <span className="text-slate-400 font-normal">(optional)</span></label>
+                  <input {...directForm.register('phone')} id={`${uid}-direct-phone`} type="tel" autoComplete="tel" className="input" placeholder="+91 98765 43210" />
                 </div>
                 <div className="flex gap-3 pt-1">
                   <button type="button" onClick={closeModal} className="btn btn-secondary flex-1">Cancel</button>
@@ -289,28 +299,28 @@ export function StaffPage() {
             {tab === 'link' && !generatedLink && (
               <form onSubmit={linkForm.handleSubmit(onLinkSubmit)} className="space-y-4">
                 <div>
-                  <label className="label">Full Name</label>
-                  <input {...linkForm.register('full_name')} className="input" placeholder="e.g. Priya Singh" />
+                  <label htmlFor={`${uid}-link-name`} className="label">Full Name</label>
+                  <input {...linkForm.register('full_name')} id={`${uid}-link-name`} autoComplete="name" className="input" placeholder="e.g. Priya Singh" />
                   {linkForm.formState.errors.full_name && (
                     <p className="text-red-500 text-xs mt-1">{linkForm.formState.errors.full_name.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="label">Role</label>
-                  <select {...linkForm.register('role')} className="input">
+                  <label htmlFor={`${uid}-link-role`} className="label">Role</label>
+                  <select {...linkForm.register('role')} id={`${uid}-link-role`} className="input">
                     <option value="event_manager">Event Manager</option>
                     <option value="office_staff">Staff</option>
                     <option value="read_only">Read Only</option>
                   </select>
                 </div>
                 <div>
-                  <label className="label">Job Title <span className="text-slate-400 font-normal">(optional)</span></label>
-                  <input {...linkForm.register('job_title')} className="input" placeholder="e.g. CEO, HR, Finance Control" />
+                  <label htmlFor={`${uid}-link-job`} className="label">Job Title <span className="text-slate-400 font-normal">(optional)</span></label>
+                  <input {...linkForm.register('job_title')} id={`${uid}-link-job`} autoComplete="organization-title" className="input" placeholder="e.g. CEO, HR, Finance Control" />
                   <p className="text-xs text-slate-400 mt-1">Shown instead of role name in dropdowns and task cards</p>
                 </div>
                 <div>
-                  <label className="label">Phone <span className="text-slate-400 font-normal">(optional)</span></label>
-                  <input {...linkForm.register('phone')} type="tel" className="input" placeholder="+91 98765 43210" />
+                  <label htmlFor={`${uid}-link-phone`} className="label">Phone <span className="text-slate-400 font-normal">(optional)</span></label>
+                  <input {...linkForm.register('phone')} id={`${uid}-link-phone`} type="tel" autoComplete="tel" className="input" placeholder="+91 98765 43210" />
                 </div>
                 <div className="flex gap-3 pt-1">
                   <button type="button" onClick={closeModal} className="btn btn-secondary flex-1">Cancel</button>
@@ -328,9 +338,9 @@ export function StaffPage() {
             {/* Generated link display */}
             {tab === 'link' && generatedLink && (
               <div className="space-y-4">
-                <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-                  <p className="text-sm font-semibold text-green-800 mb-2">Link generated!</p>
-                  <p className="text-xs text-green-700 break-all">{generatedLink}</p>
+                <div className="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 rounded-xl p-4">
+                  <p className="text-sm font-semibold text-green-800 dark:text-green-300 mb-2">Link generated!</p>
+                  <p className="text-xs text-green-700 dark:text-green-400 break-all">{generatedLink}</p>
                 </div>
                 <button onClick={copyLink} className="btn btn-primary w-full">
                   {copied ? <><Check className="w-4 h-4" /> Copied!</> : <><Copy className="w-4 h-4" /> Copy Link</>}

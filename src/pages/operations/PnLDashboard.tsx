@@ -1,5 +1,6 @@
 import { Loader2, TrendingUp, TrendingDown, Wallet, DollarSign, BarChart3, Info, Target, Download } from 'lucide-react'
 import { cn, formatCurrency } from '../../lib/utils'
+import { brand, chartAxis, chartSeries, neutral } from '../../lib/tokens'
 import { exportToExcel } from '../../lib/exportExcel'
 import { usePnL } from '../../hooks/usePnL'
 import {
@@ -7,13 +8,16 @@ import {
   PieChart, Pie, Cell, Legend,
 } from 'recharts'
 
+// Categorical, so these index into the shared series palette. `other` is
+// deliberately neutral rather than a series colour — it is a catch-all, not
+// a peer of the named categories.
 const CATEGORY_COLORS: Record<string, string> = {
-  ad_spend: '#3b82f6',
-  venue_facilities: '#a855f7',
-  travel_stay: '#f59e0b',
-  gifts_merchandise: '#ec4899',
-  inventory: '#14b8a6',
-  other: '#64748b',
+  ad_spend: chartSeries[0],
+  venue_facilities: chartSeries[3],
+  travel_stay: chartSeries[2],
+  gifts_merchandise: chartSeries[4],
+  inventory: chartSeries[5],
+  other: neutral[500],
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -25,7 +29,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: 'Other',
 }
 
-const BRAND_COLOR = '#6366f1'
+const BRAND_COLOR = brand[600]
 
 interface Props {
   eventId: string
@@ -44,7 +48,7 @@ function SummaryCards({ netRevenue, totalActual, netPnL, margin }: {
       </div>
       <div className="card p-3 space-y-1">
         <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">Total Expenses</p>
-        <p className="text-lg font-bold text-slate-900">{formatCurrency(totalActual)}</p>
+        <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{formatCurrency(totalActual)}</p>
       </div>
       <div className="card p-3 space-y-1">
         <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">Net P&L</p>
@@ -74,25 +78,25 @@ function RevenueVsExpensesBar({ netRevenue, totalActual }: { netRevenue: number;
 
   return (
     <div className="card p-4 space-y-3">
-      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
         <BarChart3 className="w-4 h-4 text-brand-500" /> Revenue vs Expenses
       </h3>
       <div className="space-y-2">
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-emerald-700">Net Revenue</span>
-            <span className="tabular-nums font-medium text-slate-700">{formatCurrency(netRevenue)}</span>
+            <span className="font-semibold text-emerald-700 dark:text-emerald-400">Net Revenue</span>
+            <span className="tabular-nums font-medium text-slate-700 dark:text-slate-300">{formatCurrency(netRevenue)}</span>
           </div>
-          <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
             <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${Math.max(revPct, 0)}%` }} />
           </div>
         </div>
         <div className="space-y-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-red-700">Total Expenses</span>
-            <span className="tabular-nums font-medium text-slate-700">{formatCurrency(totalActual)}</span>
+            <span className="font-semibold text-red-700 dark:text-red-400">Total Expenses</span>
+            <span className="tabular-nums font-medium text-slate-700 dark:text-slate-300">{formatCurrency(totalActual)}</span>
           </div>
-          <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
             <div className="h-full bg-red-500 rounded-full transition-all" style={{ width: `${Math.max(expPct, 0)}%` }} />
           </div>
         </div>
@@ -110,7 +114,7 @@ function ExpenseBreakdown({ expensesByCategory }: {
 
   return (
     <div className="card p-4 space-y-3">
-      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
         <Wallet className="w-4 h-4 text-amber-500" /> Expense Breakdown
       </h3>
       {pieData.length > 0 ? (
@@ -130,7 +134,7 @@ function ExpenseBreakdown({ expensesByCategory }: {
               fontSize={11}
             >
               {pieData.map(entry => (
-                <Cell key={entry.key} fill={CATEGORY_COLORS[entry.key] ?? '#64748b'} />
+                <Cell key={entry.key} fill={CATEGORY_COLORS[entry.key] ?? neutral[500]} />
               ))}
             </Pie>
             <Tooltip formatter={(value) => formatCurrency(Number(value))} />
@@ -156,17 +160,17 @@ function ExpenseBreakdown({ expensesByCategory }: {
                 <th className="text-right px-2 py-1.5">Variance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
               {expensesByCategory.map(c => {
                 const variance = c.planned - c.actual
                 return (
                   <tr key={c.category}>
                     <td className="px-2 py-1.5 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[c.category] ?? '#64748b' }} />
-                      <span className="text-slate-700 font-medium">{CATEGORY_LABELS[c.category] ?? c.category}</span>
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[c.category] ?? neutral[500] }} />
+                      <span className="text-slate-700 dark:text-slate-300 font-medium">{CATEGORY_LABELS[c.category] ?? c.category}</span>
                     </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-500">{formatCurrency(c.planned)}</td>
-                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-900 font-medium">{formatCurrency(c.actual)}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-500 dark:text-slate-400">{formatCurrency(c.planned)}</td>
+                    <td className="px-2 py-1.5 text-right tabular-nums text-slate-900 dark:text-slate-100 font-medium">{formatCurrency(c.actual)}</td>
                     <td className={cn('px-2 py-1.5 text-right tabular-nums font-medium', variance < 0 ? 'text-red-600' : 'text-emerald-600')}>
                       {variance > 0 ? '+' : ''}{formatCurrency(variance)}
                     </td>
@@ -188,14 +192,14 @@ function RevenueByTier({ revenueByTier }: {
 
   return (
     <div className="card p-4 space-y-3">
-      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
         <DollarSign className="w-4 h-4 text-brand-500" /> Revenue by Tier
       </h3>
       {revenueByTier.length > 0 ? (
         <ResponsiveContainer width="100%" height={250}>
           <BarChart data={revenueByTier} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
-            <XAxis dataKey="tierName" tick={{ fontSize: 11, fill: '#64748b' }} />
-            <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(v: number) => `₹${(v / 1000).toFixed(0)}k`} />
+            <XAxis dataKey="tierName" tick={{ fontSize: 11, fill: chartAxis(false).tick }} />
+            <YAxis tick={{ fontSize: 11, fill: chartAxis(false).tick }} tickFormatter={(v: number) => `₹${(v / 1000).toFixed(0)}k`} />
             <Tooltip formatter={(value) => formatCurrency(Number(value))} labelStyle={{ fontWeight: 600 }} />
             <Bar dataKey="revenue" fill={BRAND_COLOR} radius={[4, 4, 0, 0]} maxBarSize={48} />
           </BarChart>
@@ -210,7 +214,7 @@ function RevenueByTier({ revenueByTier }: {
         </div>
         <div>
           <p className="text-xs text-slate-400 font-semibold uppercase">Tiers</p>
-          <p className="text-sm font-bold text-slate-900 tabular-nums">{revenueByTier.length}</p>
+          <p className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">{revenueByTier.length}</p>
         </div>
       </div>
     </div>
@@ -224,65 +228,65 @@ function PnLStatement({ grossRevenue, totalAdjustments, netRevenue, expensesByCa
 }) {
   return (
     <div className="card p-5 space-y-1">
-      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
-        <BarChart3 className="w-4 h-4 text-slate-500" /> P&L Statement
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2 mb-3">
+        <BarChart3 className="w-4 h-4 text-slate-500 dark:text-slate-400" /> P&L Statement
       </h3>
       <table className="w-full text-sm">
         <tbody>
           {/* Revenue section */}
           <tr>
-            <td className="py-1.5 font-bold text-slate-800 uppercase text-xs tracking-wide" colSpan={2}>Revenue</td>
+            <td className="py-1.5 font-bold text-slate-800 dark:text-slate-200 uppercase text-xs tracking-wide" colSpan={2}>Revenue</td>
           </tr>
           <tr>
-            <td className="py-1 pl-4 text-slate-600">Ticket Sales (gross)</td>
-            <td className="py-1 text-right tabular-nums text-slate-900 font-medium">{formatCurrency(grossRevenue)}</td>
+            <td className="py-1 pl-4 text-slate-600 dark:text-slate-400">Ticket Sales (gross)</td>
+            <td className="py-1 text-right tabular-nums text-slate-900 dark:text-slate-100 font-medium">{formatCurrency(grossRevenue)}</td>
           </tr>
           <tr>
-            <td className="py-1 pl-4 text-slate-600">Adjustments</td>
+            <td className="py-1 pl-4 text-slate-600 dark:text-slate-400">Adjustments</td>
             <td className={cn('py-1 text-right tabular-nums font-medium', totalAdjustments < 0 ? 'text-red-600' : 'text-emerald-600')}>
               {totalAdjustments >= 0 ? '+' : ''}{formatCurrency(totalAdjustments)}
             </td>
           </tr>
           <tr>
-            <td colSpan={2} className="py-0.5"><div className="border-t border-slate-200" /></td>
+            <td aria-hidden="true" colSpan={2} className="py-0.5"><div className="border-t border-slate-200 dark:border-slate-700" /></td>
           </tr>
           <tr>
-            <td className="py-1.5 pl-4 font-semibold text-slate-800">Net Revenue</td>
+            <td className="py-1.5 pl-4 font-semibold text-slate-800 dark:text-slate-200">Net Revenue</td>
             <td className={cn('py-1.5 text-right tabular-nums font-bold', netRevenue >= 0 ? 'text-emerald-600' : 'text-red-600')}>
               {formatCurrency(netRevenue)}
             </td>
           </tr>
 
           {/* Spacer */}
-          <tr><td className="py-2" colSpan={2} /></tr>
+          <tr><td aria-hidden="true" className="py-2" colSpan={2} /></tr>
 
           {/* Expenses section */}
           <tr>
-            <td className="py-1.5 font-bold text-slate-800 uppercase text-xs tracking-wide" colSpan={2}>Expenses</td>
+            <td className="py-1.5 font-bold text-slate-800 dark:text-slate-200 uppercase text-xs tracking-wide" colSpan={2}>Expenses</td>
           </tr>
           {expensesByCategory.filter(c => c.actual > 0).map(c => (
             <tr key={c.category}>
-              <td className="py-1 pl-4 text-slate-600 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[c.category] ?? '#64748b' }} />
+              <td className="py-1 pl-4 text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[c.category] ?? neutral[500] }} />
                 {CATEGORY_LABELS[c.category] ?? c.category}
               </td>
-              <td className="py-1 text-right tabular-nums text-slate-900 font-medium">{formatCurrency(c.actual)}</td>
+              <td className="py-1 text-right tabular-nums text-slate-900 dark:text-slate-100 font-medium">{formatCurrency(c.actual)}</td>
             </tr>
           ))}
           <tr>
-            <td colSpan={2} className="py-0.5"><div className="border-t border-slate-200" /></td>
+            <td aria-hidden="true" colSpan={2} className="py-0.5"><div className="border-t border-slate-200 dark:border-slate-700" /></td>
           </tr>
           <tr>
-            <td className="py-1.5 pl-4 font-semibold text-slate-800">Total Expenses</td>
-            <td className="py-1.5 text-right tabular-nums font-bold text-slate-900">{formatCurrency(totalActual)}</td>
+            <td className="py-1.5 pl-4 font-semibold text-slate-800 dark:text-slate-200">Total Expenses</td>
+            <td className="py-1.5 text-right tabular-nums font-bold text-slate-900 dark:text-slate-100">{formatCurrency(totalActual)}</td>
           </tr>
 
           {/* Net P&L */}
           <tr>
-            <td colSpan={2} className="py-1"><div className="border-t-2 border-slate-300" /></td>
+            <td aria-hidden="true" colSpan={2} className="py-1"><div className="border-t-2 border-slate-300 dark:border-slate-600" /></td>
           </tr>
           <tr>
-            <td className="py-2 font-bold text-slate-900 text-base">{netPnL >= 0 ? 'Net Profit' : 'Net Loss'}</td>
+            <td className="py-2 font-bold text-slate-900 dark:text-slate-100 text-base">{netPnL >= 0 ? 'Net Profit' : 'Net Loss'}</td>
             <td className={cn('py-2 text-right tabular-nums font-bold text-base', netPnL >= 0 ? 'text-emerald-600' : 'text-red-600')}>
               {netPnL >= 0 ? '+' : ''}{formatCurrency(netPnL)}
             </td>
@@ -353,10 +357,10 @@ export function PnLDashboard({ eventId }: Props) {
         <div className="card p-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Target className="w-4 h-4 text-amber-500" />
-            <span className="text-xs font-semibold text-slate-600">Break-even Point</span>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Break-even Point</span>
           </div>
           <div className="flex items-center gap-3 text-xs">
-            <span className="tabular-nums font-bold text-slate-900">{pnl.breakEvenRegistrations} registrations</span>
+            <span className="tabular-nums font-bold text-slate-900 dark:text-slate-100">{pnl.breakEvenRegistrations} registrations</span>
             <span className="text-slate-400">@ avg {formatCurrency(pnl.avgTicketPrice)}/ticket</span>
             {pnl.totalRegistrations >= pnl.breakEvenRegistrations
               ? <span className="text-emerald-600 font-semibold">Reached</span>
@@ -373,7 +377,7 @@ export function PnLDashboard({ eventId }: Props) {
         <RevenueByTier revenueByTier={pnl.revenueByTier} />
       </div>
 
-      <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
+      <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-400">
         <Info className="w-4 h-4 shrink-0 mt-0.5" />
         <span>Expenses are sourced from the <strong>Budget</strong> panel. Ad spend tracked under Lead Funnel is for campaign analytics only and is not counted here to avoid double-counting.</span>
       </div>

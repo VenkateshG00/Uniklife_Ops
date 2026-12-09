@@ -63,11 +63,11 @@ export function TourSelector({ eventId, currentTourId }: TourSelectorProps) {
   }
 
   return (
-    <div className="bg-white rounded-xl border shadow-sm p-4 space-y-3">
+    <div className="bg-white dark:bg-slate-800 rounded-xl border dark:border-slate-700 shadow-sm p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Map className="w-4 h-4 text-slate-500" />
-          <h3 className="text-sm font-semibold text-slate-900">Tour Grouping</h3>
+          <Map className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Tour Grouping</h3>
         </div>
         {currentTour && (
           <button
@@ -81,7 +81,7 @@ export function TourSelector({ eventId, currentTourId }: TourSelectorProps) {
 
       {currentTour ? (
         <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-700">
+          <span className="text-sm text-slate-700 dark:text-slate-300">
             <span className="font-medium">{currentTour.name}</span>
             <span className="text-slate-400 ml-1">({currentTour.program} · {currentTour.year})</span>
           </span>
@@ -119,14 +119,14 @@ export function TourSelector({ eventId, currentTourId }: TourSelectorProps) {
               <Plus className="w-3.5 h-3.5" /> Create new tour
             </button>
           ) : (
-            <form onSubmit={handleCreate} className="bg-slate-50 rounded-lg p-3 space-y-2">
+            <form onSubmit={handleCreate} className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3 space-y-2">
               <input
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 placeholder="Tour name (e.g. BOSS-21 South India)"
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
                 required
-                autoFocus
+                ref={el => el?.focus()}
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
@@ -161,7 +161,7 @@ export function TourSelector({ eventId, currentTourId }: TourSelectorProps) {
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700"
+                  className="px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
                 >
                   Cancel
                 </button>

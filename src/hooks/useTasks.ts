@@ -13,13 +13,87 @@ export function useTasksByPlan(planId: string) {
   })
 }
 
-export function useTasksByOrg() {
+/**
+ * Org tasks. Excludes sub-tasks by default so lists show only top-level work.
+ * Pass `{ includeSubtasks: true }` for analytics, which must count everything.
+ * The flag is part of the query key, so the two never share a cache entry.
+ */
+export function useTasksByOrg(opts?: { includeSubtasks?: boolean }) {
   const orgId = useAuthStore(s => s.profile?.organization_id)
+  const includeSubtasks = opts?.includeSubtasks ?? false
   return useQuery({
-    queryKey: ['tasks', 'org', orgId],
-    queryFn: () => tasksService.listByOrg(orgId!),
+    queryKey: ['tasks', 'org', orgId, { includeSubtasks }],
+    queryFn: () => tasksService.listByOrg(orgId!, { includeSubtasks }),
     enabled: !!orgId,
     staleTime: 15_000,
+  })
+}
+
+/** Tasks scoped to one project. Excludes sub-tasks by default, as elsewhere. */
+export function useProjectTasks(projectId: string | null, opts?: { includeSubtasks?: boolean }) {
+  const includeSubtasks = opts?.includeSubtasks ?? false
+  return useQuery({
+    queryKey: ['tasks', 'project', projectId, { includeSubtasks }],
+    queryFn: () => tasksService.listByProject(projectId!, { includeSubtasks }),
+    enabled: !!projectId,
+    staleTime: 15_000,
+  })
+}
+
+export function useCreateProjectTask(projectId: string) {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  const userId = useAuthStore(s => s.user?.id)
+  return useMutation({
+    mutationFn: (payload: Partial<EventTask>) => {
+      if (!orgId || !userId) throw new Error('Not authenticated')
+      return tasksService.createProjectTask(projectId, {
+        ...payload,
+        organization_id: orgId,
+        created_by: userId,
+      })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tasks'] })
+      toast.success('Task created')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+/** Children of one task, for the detail panel. */
+export function useSubtasks(parentId: string | null) {
+  return useQuery({
+    queryKey: ['tasks', 'subtasks', parentId],
+    queryFn: () => tasksService.listSubtasks(parentId!),
+    enabled: !!parentId,
+    staleTime: 10_000,
+  })
+}
+
+export function useCreateSubtask(parentId: string) {
+  const qc = useQueryClient()
+  const userId = useAuthStore(s => s.user?.id)
+  return useMutation({
+    mutationFn: (payload: Partial<EventTask>) => {
+      if (!userId) throw new Error('Not authenticated')
+      return tasksService.createSubtask(parentId, payload, userId)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tasks'] })
+      toast.success('Sub-task added')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+/** Single task, for the detail panel. Keyed under 'tasks' so existing
+ *  mutation invalidations reach it. */
+export function useTask(taskId: string | null) {
+  return useQuery({
+    queryKey: ['tasks', 'one', taskId],
+    queryFn: () => tasksService.getById(taskId!),
+    enabled: !!taskId,
   })
 }
 
@@ -76,6 +150,7 @@ export function useUpdateTaskStatus(planId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tasks', 'plan', planId] })
       qc.invalidateQueries({ queryKey: ['tasks', 'org'] })
+      qc.invalidateQueries({ queryKey: ['tasks', 'subtasks'] })
     },
     onError: (err: Error) => toast.error(`Failed: ${err.message}`),
   })
@@ -97,10 +172,12 @@ export function useClaimTask() {
 
 export function useUpdateTaskFromOrg() {
   const qc = useQueryClient()
-  const userId = useAuthStore(s => s.user?.id)
   return useMutation({
+    // `event_tasks` has no `last_updated_by` column — sending one made every
+    // update fail with 42703, which broke the detail panel, board moves and
+    // subtask edits. `updated_at` is set by the service.
     mutationFn: ({ id, ...payload }: Partial<EventTask> & { id: string }) =>
-      tasksService.update(id, { ...payload, last_updated_by: userId } as Partial<EventTask>),
+      tasksService.update(id, payload as Partial<EventTask>),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tasks'] })
       toast.success('Task updated')
@@ -134,12 +211,57 @@ export function useReleaseTask() {
 
 export function useDeleteTask(planId: string) {
   const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  const userId = useAuthStore(s => s.user?.id)
   return useMutation({
-    mutationFn: (id: string) => tasksService.delete(id),
+    mutationFn: (id: string) => {
+      if (!userId) throw new Error('Not authenticated')
+      return tasksService.softDelete(id, userId)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tasks', 'plan', planId] })
       qc.invalidateQueries({ queryKey: ['tasks', 'org'] })
-      toast.success('Task deleted')
+      qc.invalidateQueries({ queryKey: ['tasks', 'subtasks'] })
+      qc.invalidateQueries({ queryKey: ['tasks', 'deleted', orgId] })
+      toast.success('Task moved to trash')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+export function useDeletedTasks() {
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useQuery({
+    queryKey: ['tasks', 'deleted', orgId],
+    queryFn: () => tasksService.listDeletedByOrg(orgId!),
+    enabled: !!orgId,
+    staleTime: 15_000,
+  })
+}
+
+export function useRestoreTask() {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useMutation({
+    mutationFn: (id: string) => tasksService.restore(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tasks'] })
+      qc.invalidateQueries({ queryKey: ['tasks', 'deleted', orgId] })
+      toast.success('Task restored')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+export function usePermanentlyDeleteTask() {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useMutation({
+    mutationFn: (id: string) => tasksService.hardDelete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tasks'] })
+      qc.invalidateQueries({ queryKey: ['tasks', 'deleted', orgId] })
+      toast.success('Task permanently deleted')
     },
     onError: (err: Error) => toast.error(`Failed: ${err.message}`),
   })

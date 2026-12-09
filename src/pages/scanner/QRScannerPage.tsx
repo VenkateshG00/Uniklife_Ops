@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useId, useState, useRef, useEffect } from 'react'
 import { Header } from '../../components/layout/Header'
 import { useEvents } from '../../hooks/useEvents'
 import { attendeesService } from '../../services/attendees'
@@ -13,6 +13,7 @@ type ScanResult = {
 }
 
 export function QRScannerPage() {
+  const eventSelectId = useId()
   const { data: events = [] } = useEvents()
   const [selectedEventId, setSelectedEventId] = useState<string>('')
   const [manualCode, setManualCode] = useState('')
@@ -104,8 +105,9 @@ export function QRScannerPage() {
         {/* Event selector */}
         {events.length > 1 && (
           <div>
-            <label className="label">Event</label>
+            <label htmlFor={eventSelectId} className="label">Event</label>
             <select
+              id={eventSelectId}
               value={selectedEventId || events[0]?.id || ''}
               onChange={e => setSelectedEventId(e.target.value)}
               className="input"
@@ -161,7 +163,7 @@ export function QRScannerPage() {
 
         {/* Manual entry */}
         <div className="card p-5">
-          <p className="text-sm font-semibold text-slate-700 mb-3">Manual Ticket Lookup</p>
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Manual Ticket Lookup</p>
           <div className="flex gap-2">
             <input
               value={manualCode}
@@ -185,7 +187,7 @@ export function QRScannerPage() {
           <div className={cn(
             'card p-6 flex flex-col items-center gap-3 text-center',
             scanResult.status === 'found_unchecked' && 'border-2 border-emerald-400 bg-emerald-50',
-            scanResult.status === 'found_checked' && 'border-2 border-blue-300 bg-blue-50',
+            scanResult.status === 'found_checked' && 'border-2 border-brand-300 bg-brand-50',
             scanResult.status === 'not_found' && 'border-2 border-red-300 bg-red-50',
           )}>
             {scanResult.status === 'not_found' && (
@@ -197,9 +199,9 @@ export function QRScannerPage() {
             )}
             {scanResult.status === 'found_checked' && (
               <>
-                <Check className="w-10 h-10 text-blue-500" />
-                <p className="font-bold text-blue-700 text-lg">{scanResult.attendee?.full_name}</p>
-                <p className="text-sm text-blue-500">Already Checked In</p>
+                <Check className="w-10 h-10 text-brand-500" />
+                <p className="font-bold text-brand-700 text-lg">{scanResult.attendee?.full_name}</p>
+                <p className="text-sm text-brand-500">Already Checked In</p>
                 <span className="badge badge-inprogress capitalize">{scanResult.attendee?.ticket_type}</span>
               </>
             )}

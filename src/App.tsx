@@ -19,8 +19,10 @@ import { JoinPage }  from './pages/join/JoinPage'
 // Eager: pages needed immediately
 import { DashboardPage }           from './pages/dashboard/DashboardPage'
 import { CreateOperationPlanModal }from './pages/operations/CreateOperationPlanModal'
+import { PlaceholderPage }         from './pages/PlaceholderPage'
 
 // Lazy-loaded pages
+const MastersPage           = React.lazy(() => import('./pages/masters/MastersPage').then(m => ({ default: m.MastersPage })))
 const EventsPage            = React.lazy(() => import('./pages/events/EventsPage').then(m => ({ default: m.EventsPage })))
 const OperationsListPage    = React.lazy(() => import('./pages/operations/OperationsListPage').then(m => ({ default: m.OperationsListPage })))
 const EventControlCenter    = React.lazy(() => import('./pages/operations/EventControlCenter').then(m => ({ default: m.EventControlCenter })))
@@ -31,17 +33,36 @@ const OperationTasksPage    = React.lazy(() => import('./pages/operations/Operat
 const OfficePage            = React.lazy(() => import('./pages/office/OfficePage').then(m => ({ default: m.OfficePage })))
 const InventoryPage         = React.lazy(() => import('./pages/inventory/InventoryPage').then(m => ({ default: m.InventoryPage })))
 const StaffPage             = React.lazy(() => import('./pages/staff/StaffPage').then(m => ({ default: m.StaffPage })))
-const TasksPage             = React.lazy(() => import('./pages/tasks/TasksPage').then(m => ({ default: m.TasksPage })))
 const AttendeesPage         = React.lazy(() => import('./pages/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })))
 const QRScannerPage         = React.lazy(() => import('./pages/scanner/QRScannerPage').then(m => ({ default: m.QRScannerPage })))
 const PaymentsPage          = React.lazy(() => import('./pages/payments/PaymentsPage').then(m => ({ default: m.PaymentsPage })))
 const SettingsPage          = React.lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const TemplatesPage         = React.lazy(() => import('./pages/templates/TemplatesPage').then(m => ({ default: m.TemplatesPage })))
-const TaskTemplatesPage     = React.lazy(() => import('./pages/tasks/TaskTemplatesPage').then(m => ({ default: m.TaskTemplatesPage })))
 const VendorsPage           = React.lazy(() => import('./pages/vendors/VendorsPage').then(m => ({ default: m.VendorsPage })))
 const ReportsPage           = React.lazy(() => import('./pages/reports/ReportsPage').then(m => ({ default: m.ReportsPage })))
 const ProgramHistoryPage    = React.lazy(() => import('./pages/reports/ProgramHistoryPage').then(m => ({ default: m.ProgramHistoryPage })))
 const ShortagesPage         = React.lazy(() => import('./pages/shortages/ShortagesPage').then(m => ({ default: m.ShortagesPage })))
+
+// Tasks module — second-level nav + its pages
+const TasksLayout           = React.lazy(() => import('./pages/tasks/TasksLayout').then(m => ({ default: m.TasksLayout })))
+const MyTasksPage           = React.lazy(() => import('./pages/tasks/MyTasksPage').then(m => ({ default: m.MyTasksPage })))
+const TeamTasksPage         = React.lazy(() => import('./pages/tasks/TeamTasksPage').then(m => ({ default: m.TeamTasksPage })))
+const TaskApprovalsPage     = React.lazy(() => import('./pages/tasks/TaskApprovalsPage').then(m => ({ default: m.TaskApprovalsPage })))
+const TaskInsightsPage      = React.lazy(() => import('./pages/tasks/TaskInsightsPage').then(m => ({ default: m.TaskInsightsPage })))
+const TaskTemplatesPage     = React.lazy(() => import('./pages/tasks/TaskTemplatesPage').then(m => ({ default: m.TaskTemplatesPage })))
+const RepeatedTasksPage     = React.lazy(() => import('./pages/tasks/RepeatedTasksPage').then(m => ({ default: m.RepeatedTasksPage })))
+const TaskImportExportPage  = React.lazy(() => import('./pages/tasks/TaskImportExportPage').then(m => ({ default: m.TaskImportExportPage })))
+const TaskSettingsPage      = React.lazy(() => import('./pages/tasks/TaskSettingsPage').then(m => ({ default: m.TaskSettingsPage })))
+const TaskTrashPage         = React.lazy(() => import('./pages/tasks/TaskTrashPage').then(m => ({ default: m.TaskTrashPage })))
+
+// Projects — a second-level entity inside the Tasks module
+const ProjectsListPage      = React.lazy(() => import('./pages/projects/ProjectsListPage').then(m => ({ default: m.ProjectsListPage })))
+const ProjectLayout         = React.lazy(() => import('./pages/projects/ProjectLayout').then(m => ({ default: m.ProjectLayout })))
+const ProjectTasksPage      = React.lazy(() => import('./pages/projects/ProjectTasksPage').then(m => ({ default: m.ProjectTasksPage })))
+const ProjectChatPage       = React.lazy(() => import('./pages/projects/ProjectChatPage').then(m => ({ default: m.ProjectChatPage })))
+const ProjectFilesPage      = React.lazy(() => import('./pages/projects/ProjectFilesPage').then(m => ({ default: m.ProjectFilesPage })))
+const ProjectInsightsPage   = React.lazy(() => import('./pages/projects/ProjectInsightsPage').then(m => ({ default: m.ProjectInsightsPage })))
+const ProjectSettingsPage   = React.lazy(() => import('./pages/projects/ProjectSettingsPage').then(m => ({ default: m.ProjectSettingsPage })))
 
 // Role-based landing redirect
 function RoleLanding() {
@@ -134,14 +155,47 @@ export default function App() {
 
             <Route path="attendees" element={<AttendeesPage />} />
             <Route path="scanner"   element={<QRScannerPage />} />
-            <Route path="tasks"          element={<TasksPage />} />
-            <Route path="task-templates" element={<RoleGuard roles={ADMIN_ROLES}><TaskTemplatesPage /></RoleGuard>} />
+            {/* Tasks module — second-level nav */}
+            <Route path="tasks" element={<TasksLayout />}>
+              <Route index                 element={<MyTasksPage />} />
+              <Route path="insights"       element={<TaskInsightsPage />} />
+              <Route path="approvals"      element={<TaskApprovalsPage />} />
+              <Route path="team"           element={<TeamTasksPage />} />
+              <Route path="templates"      element={<TaskTemplatesPage />} />
+              <Route path="repeated"       element={<RepeatedTasksPage />} />
+              <Route path="import-export"  element={<TaskImportExportPage />} />
+              <Route path="settings"       element={<TaskSettingsPage />} />
+              <Route path="trash"          element={<TaskTrashPage />} />
+
+              {/* Projects live inside the Tasks module so the rail stays visible */}
+              <Route path="projects"       element={<ProjectsListPage />} />
+              <Route path="projects/:projectId" element={<ProjectLayout />}>
+                <Route index            element={<ProjectTasksPage />} />
+                <Route path="chat"      element={<ProjectChatPage />} />
+                <Route path="files"     element={<ProjectFilesPage />} />
+                <Route path="insights"  element={<ProjectInsightsPage />} />
+                <Route path="settings"  element={<ProjectSettingsPage />} />
+              </Route>
+            </Route>
+
+            {/* Task templates now live inside the Tasks module */}
+            <Route path="task-templates" element={<Navigate to="/tasks/templates" replace />} />
+
             <Route path="vendors"        element={<RoleGuard roles={ADMIN_ROLES}><VendorsPage /></RoleGuard>} />
             <Route path="templates" element={<RoleGuard roles={ADMIN_ROLES}><TemplatesPage /></RoleGuard>} />
             <Route path="shortages" element={<RoleGuard roles={FIELD_ROLES}><ShortagesPage /></RoleGuard>} />
             <Route path="reports"   element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ReportsPage /></RoleGuard>} />
             <Route path="reports/program-history" element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ProgramHistoryPage /></RoleGuard>} />
             <Route path="settings"  element={<SettingsPage />} />
+
+            {/* Rail destinations shipping in later phases */}
+            <Route path="calendar" element={<PlaceholderPage title="Calendar" subtitle="Events, task deadlines and shifts on one calendar." phase="Phase 5" />} />
+            <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 4" />} />
+            <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 6" />} />
+            <Route path="hrms"     element={<PlaceholderPage title="HRMS"     subtitle="Staff attendance, shifts and leave." phase="Phase 8" />} />
+            <Route path="lms"      element={<PlaceholderPage title="LMS"      subtitle="Crew training, briefings and certifications." phase="Phase 9" />} />
+            <Route path="masters"  element={<MastersPage />} />
+            <Route path="support"  element={<PlaceholderPage title="Support"  subtitle="Help articles and contact options." phase="Phase 10" />} />
           </Route>
 
           {/* 404 */}

@@ -1,195 +1,151 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import {
-  LayoutDashboard, Calendar, CreditCard,
-  UserCheck, ClipboardList, Package, CheckSquare,
-  BarChart2, Settings, ChevronLeft, ChevronRight, Zap,
-  ShoppingCart, BookOpen, ExternalLink, LogOut, X, AlertTriangle, LayoutTemplate, Store
+  Home, Ticket, Calendar, MessageCircle, FileText, CheckSquare,
+  Clock, GraduationCap, FileBarChart, Database, HelpCircle, Settings,
 } from 'lucide-react'
 import { useUiStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
+import { useOrganization } from '../../hooks/useOrganization'
 import { useShortagesByOrg } from '../../hooks/useShortages'
-import { hasRole, ADMIN_ROLES, ALL_ROLES, FIELD_ROLES, type UserRole } from '../../lib/rbac'
+import { hasRole, ADMIN_ROLES, ALL_ROLES, type UserRole } from '../../lib/rbac'
 import { cn } from '../../lib/utils'
 
-const navItems: Array<
-  | { to: string; label: string; icon: React.ElementType; roles: UserRole[]; badge?: 'shortages' }
-  | { divider: true; label: string }
-> = [
-  { to: '/',           label: 'Dashboard',        icon: LayoutDashboard, roles: ALL_ROLES },
-  { to: '/events',     label: 'Events',           icon: Calendar,        roles: ALL_ROLES },
-  { to: '/payments',   label: 'Expenses',         icon: CreditCard,      roles: ['super_admin','event_manager','office_staff'] },
-  { to: '/staff',      label: 'Staff',            icon: UserCheck,       roles: ADMIN_ROLES },
-  { divider: true, label: 'Operations' },
-  { to: '/operations', label: 'Event Operations', icon: ClipboardList,   roles: ALL_ROLES },
-  { to: '/tasks',      label: 'Tasks',            icon: CheckSquare,     roles: ALL_ROLES },
-  { to: '/shortages',  label: 'Shortages',        icon: AlertTriangle,   roles: FIELD_ROLES, badge: 'shortages' },
-  { to: '/office',     label: 'Office Prep',      icon: Package,         roles: ['super_admin','event_manager','office_staff'] },
-  { to: '/inventory',  label: 'Inventory',        icon: ShoppingCart,    roles: FIELD_ROLES },
-  { divider: true, label: 'Management' },
-  { to: '/templates',       label: 'Templates',       icon: BookOpen,        roles: ADMIN_ROLES },
-  { to: '/task-templates',  label: 'Task Templates',  icon: LayoutTemplate,  roles: ADMIN_ROLES },
-  { to: '/vendors',         label: 'Vendors',         icon: Store,           roles: ADMIN_ROLES },
-  { to: '/reports',    label: 'Reports',          icon: BarChart2,       roles: ['super_admin','event_manager','office_staff'] },
-  { to: '/settings',   label: 'Settings',         icon: Settings,        roles: ALL_ROLES },
+interface NavItem {
+  to: string
+  label: string
+  icon: React.ElementType
+  roles: UserRole[]
+  badge?: 'shortages'
+}
+
+// Mirrors the RoleGuard on `/reports` in App.tsx. Kept as a literal rather than
+// a named group because no rbac constant matches this exact set, and narrowing
+// it to ADMIN_ROLES would hide the rail item from office staff who can open the
+// page — a rail that disagrees with routing is worse than a long array.
+const REPORTS_ROLES: UserRole[] = ['super_admin', 'event_manager', 'office_staff', 'onsite_staff']
+
+const topNav: NavItem[] = [
+  { to: '/',         label: 'Home',     icon: Home,          roles: ALL_ROLES },
+  { to: '/events',   label: 'Events',   icon: Ticket,        roles: ALL_ROLES },
+  { to: '/calendar', label: 'Calendar', icon: Calendar,      roles: ALL_ROLES },
+  { to: '/inbox',    label: 'Inbox',    icon: MessageCircle, roles: ALL_ROLES },
+  { to: '/docs',     label: 'Docs',     icon: FileText,      roles: ALL_ROLES },
+  { to: '/tasks',    label: 'Tasks',    icon: CheckSquare,   roles: ALL_ROLES, badge: 'shortages' },
+  { to: '/hrms',     label: 'HRMS',     icon: Clock,         roles: ALL_ROLES },
+  { to: '/lms',      label: 'LMS',      icon: GraduationCap, roles: ALL_ROLES },
+  { to: '/reports',  label: 'Reports',  icon: FileBarChart,  roles: REPORTS_ROLES },
+  { to: '/masters',  label: 'Masters',  icon: Database,      roles: ADMIN_ROLES },
 ]
 
-export function Sidebar() {
-  const { sidebarCollapsed, toggleSidebar, mobileSidebarOpen, setMobileSidebarOpen } = useUiStore()
-  const { profile } = useAuthStore()
-  const location = useLocation()
-  const { data: allShortages = [] } = useShortagesByOrg()
-  const pendingShortages = (allShortages as any[]).filter((s: any) => s.status === 'pending').length
+const bottomNav: NavItem[] = [
+  { to: '/support',  label: 'Support',  icon: HelpCircle, roles: ALL_ROLES },
+  { to: '/settings', label: 'Settings', icon: Settings,   roles: ALL_ROLES },
+]
 
-  const visibleItems = navItems.filter(item => {
-    if ('divider' in item) return true
-    return hasRole(profile?.role, item.roles)
-  })
+function isItemActive(pathname: string, to: string) {
+  return to === '/' ? pathname === '/' : pathname.startsWith(to)
+}
+
+function RailItem({ item, badgeCount }: { item: NavItem; badgeCount: number }) {
+  const location = useLocation()
+  const Icon = item.icon
+  const active = isItemActive(location.pathname, item.to)
+
+  return (
+    <NavLink
+      to={item.to}
+      title={item.label}
+      className="group flex flex-col items-center gap-1 py-1.5 select-none"
+    >
+      <span
+        className={cn(
+          'relative w-10 h-10 rounded-xl flex items-center justify-center transition-colors duration-150',
+          active
+            ? 'bg-white/25'
+            : 'bg-transparent group-hover:bg-white/10'
+        )}
+      >
+        <Icon className="w-5 h-5 text-white" aria-hidden="true" />
+        {badgeCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-brand-600 dark:ring-brand-900">
+            {/* "9+" is a visual shorthand; screen readers get the real count
+                and what it counts, since a bare number next to "Tasks" is
+                ambiguous. */}
+            <span aria-hidden="true">{badgeCount > 9 ? '9+' : badgeCount}</span>
+            <span className="sr-only">{badgeCount} pending shortages</span>
+          </span>
+        )}
+      </span>
+      <span
+        className={cn(
+          'text-[10px] leading-none transition-colors duration-150',
+          active
+            ? 'text-white font-semibold'
+            : 'text-brand-100 group-hover:text-white'
+        )}
+      >
+        {item.label}
+      </span>
+    </NavLink>
+  )
+}
+
+export function Sidebar() {
+  const mobileSidebarOpen = useUiStore(s => s.mobileSidebarOpen)
+  const profile = useAuthStore(s => s.profile)
+  const { data: org } = useOrganization()
+  const { data: allShortages = [] } = useShortagesByOrg()
+
+  const pendingShortages = (allShortages as { status: string }[])
+    .filter(s => s.status === 'pending').length
+
+  const orgInitial = (org?.name?.trim().charAt(0) ?? 'U').toUpperCase()
+
+  const visible = (items: NavItem[]) =>
+    items.filter(item => hasRole(profile?.role, item.roles))
 
   return (
     <aside
       className={cn(
-        'sidebar fixed top-0 left-0 z-40 h-[100dvh] flex flex-col transition-all duration-200',
-        // Desktop: always visible, collapsible
+        'fixed top-0 left-0 z-40 h-[100dvh] w-[72px] shrink-0',
+        'flex flex-col bg-brand-600 dark:bg-brand-900',
+        'shadow-[2px_0_12px_rgba(0,0,0,.18)] transition-transform duration-200',
         'md:translate-x-0',
-        sidebarCollapsed ? 'md:w-[72px]' : 'md:w-[256px]',
-        // Mobile: full-width drawer, hidden off-screen when closed
-        mobileSidebarOpen ? 'translate-x-0 w-[256px]' : '-translate-x-full w-[256px]',
+        mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
       )}
     >
-      {/* Logo row */}
-      <div className="flex items-center justify-between px-4 py-4 border-b border-white/10 shrink-0">
-        {(!sidebarCollapsed || mobileSidebarOpen) && (
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <div className="text-white font-bold text-sm leading-tight">UniklifeOps</div>
-              <div className="text-slate-400 text-[10px] leading-tight">Ops Control Center</div>
-            </div>
-          </div>
-        )}
-        {sidebarCollapsed && !mobileSidebarOpen && (
-          <div className="w-8 h-8 rounded-xl bg-brand-600 flex items-center justify-center mx-auto">
-            <Zap className="w-4 h-4 text-white" />
-          </div>
-        )}
-
-        {/* Desktop collapse toggle */}
-        <button
-          onClick={toggleSidebar}
-          className={cn(
-            'hidden md:flex text-slate-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10',
-            sidebarCollapsed && 'absolute -right-3 top-5 bg-slate-700 rounded-full border border-slate-600 shadow-lg'
-          )}
+      {/* Workspace avatar. The initial alone is meaningless read aloud, so the
+          glyph is hidden and the full workspace name is exposed instead. */}
+      <div className="flex justify-center py-3.5 shrink-0">
+        <div
+          className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-white text-base font-bold"
+          title={org?.name ?? 'Workspace'}
         >
-          {sidebarCollapsed
-            ? <ChevronRight className="w-4 h-4" />
-            : <ChevronLeft  className="w-4 h-4" />
-          }
-        </button>
-
-        {/* Mobile close button */}
-        <button
-          onClick={() => setMobileSidebarOpen(false)}
-          className="md:hidden text-slate-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10"
-        >
-          <X className="w-5 h-5" />
-        </button>
+          <span aria-hidden="true">{orgInitial}</span>
+          <span className="sr-only">{org?.name ?? 'Workspace'}</span>
+        </div>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-1.5">
-        {visibleItems.map((item, i) => {
-          if ('divider' in item) {
-            if (sidebarCollapsed && !mobileSidebarOpen) {
-              return <div key={i} className="my-2 mx-3 border-t border-white/10" />
-            }
-            return (
-              <div key={i} className="px-4 pt-4 pb-1">
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                  {item.label}
-                </span>
-              </div>
-            )
-          }
-
-          const Icon = item.icon
-          const isActive = item.to === '/'
-            ? location.pathname === '/'
-            : location.pathname.startsWith(item.to)
-          const collapsed = sidebarCollapsed && !mobileSidebarOpen
-
-          const badgeCount = item.badge === 'shortages' ? pendingShortages : 0
-
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={cn('nav-item', isActive && 'active')}
-              title={collapsed ? item.label : undefined}
-            >
-              <span className="relative">
-                <Icon className="icon" />
-                {badgeCount > 0 && collapsed && (
-                  <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-400 rounded-full" />
-                )}
-              </span>
-              {!collapsed && <span className="flex-1">{item.label}</span>}
-              {!collapsed && badgeCount > 0 && (
-                <span className="min-w-[20px] h-5 bg-amber-400 text-slate-900 rounded-full text-[10px] font-bold flex items-center justify-center px-1">
-                  {badgeCount}
-                </span>
-              )}
-            </NavLink>
-          )
-        })}
+      {/* Primary nav. `min-h-0` lets this shrink inside the flex column —
+          without it `flex-1` refuses to go below its content height and the
+          footer gets pushed off-screen instead of the nav scrolling. */}
+      <nav aria-label="Main" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-hide flex flex-col px-1 pb-2">
+        {visible(topNav).map(item => (
+          <RailItem
+            key={item.to}
+            item={item}
+            badgeCount={item.badge === 'shortages' ? pendingShortages : 0}
+          />
+        ))}
       </nav>
 
-      {/* UnikScan external link */}
-      <div className="px-1.5 pb-1 shrink-0">
-        <a
-          href="https://qr.venukalyan.ai"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn('nav-item group')}
-          title={(sidebarCollapsed && !mobileSidebarOpen) ? 'UnikScan' : undefined}
-        >
-          <Zap className="icon text-brand-400" />
-          {(!sidebarCollapsed || mobileSidebarOpen) && (
-            <>
-              <span className="flex-1 text-brand-300">UnikScan</span>
-              <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-brand-400 transition-colors" />
-            </>
-          )}
-        </a>
-      </div>
-
-      {/* User footer */}
-      <div className="p-3 border-t border-white/10 shrink-0">
-        {(!sidebarCollapsed || mobileSidebarOpen) && profile && (
-          <div className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-white/10 cursor-pointer transition-colors">
-            <div className="w-7 h-7 rounded-full bg-brand-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
-              {profile.full_name?.charAt(0) ?? 'U'}
-            </div>
-            <div className="min-w-0">
-              <div className="text-white text-xs font-semibold truncate">{profile.full_name}</div>
-              <div className="text-slate-400 text-[10px] capitalize truncate">{profile.role?.replace(/_/g, ' ')}</div>
-            </div>
-          </div>
-        )}
-        <button
-          onClick={() => useAuthStore.getState().signOut()}
-          className={cn(
-            'nav-item w-full mt-1 text-slate-400 hover:text-red-400 hover:bg-red-500/10',
-            (sidebarCollapsed && !mobileSidebarOpen) && 'justify-center'
-          )}
-          title={(sidebarCollapsed && !mobileSidebarOpen) ? 'Logout' : undefined}
-        >
-          <LogOut className="icon" />
-          {(!sidebarCollapsed || mobileSidebarOpen) && <span className="flex-1 text-left">Logout</span>}
-        </button>
-      </div>
+      {/* Pinned footer — a sibling of the scroll area, so Support and Settings
+          stay reachable however long the nav grows. */}
+      <nav aria-label="Help and settings" className="shrink-0 border-t border-white/10 px-1 py-2">
+        {visible(bottomNav).map(item => (
+          <RailItem key={item.to} item={item} badgeCount={0} />
+        ))}
+      </nav>
     </aside>
   )
 }

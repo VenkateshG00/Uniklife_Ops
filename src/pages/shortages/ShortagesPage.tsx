@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Header } from '../../components/layout/Header'
 import { PriorityBadge, ShortageStatusBadge } from '../../components/ui/Badge'
@@ -19,6 +19,7 @@ const STATUS_TABS: [FilterOption, string][] = [
 ]
 
 export function ShortagesPage() {
+  const uid = useId()
   const navigate = useNavigate()
   const { isAdmin } = useRole()
   const { data: shortages = [], isLoading } = useShortagesByOrg()
@@ -58,7 +59,7 @@ export function ShortagesPage() {
                   'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors',
                   filter === key
                     ? 'bg-brand-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600',
                   key === 'pending' && count > 0 && filter !== key && 'bg-amber-100 text-amber-700'
                 )}
               >
@@ -77,7 +78,7 @@ export function ShortagesPage() {
         {!isLoading && shortages.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <Check className="w-10 h-10 mx-auto mb-3 opacity-30 text-emerald-400" />
-            <p className="font-semibold text-slate-600">No shortage requests</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No shortage requests</p>
             <p className="text-sm mt-1">All materials are accounted for across all events</p>
           </div>
         )}
@@ -87,16 +88,18 @@ export function ShortagesPage() {
         )}
 
         {isAdmin() && pendingCount > 0 && filter !== 'pending' && (
-          <div
-            className="card p-4 border-amber-200 bg-amber-50 flex items-center gap-3 cursor-pointer hover:bg-amber-100 transition-colors"
+          <button
+            type="button"
             onClick={() => setFilter('pending')}
+            className="card p-4 w-full text-left border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 flex items-center gap-3 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
           >
             <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
-            <p className="text-sm font-semibold text-amber-800">
+            {/* span, not p: a button may only contain phrasing content */}
+            <span className="text-sm font-semibold text-amber-800">
               {pendingCount} shortage request{pendingCount > 1 ? 's' : ''} waiting for your review
-            </p>
+            </span>
             <span className="ml-auto text-xs text-amber-600 font-medium">Review →</span>
-          </div>
+          </button>
         )}
 
         <div className="flex flex-col gap-4">
@@ -111,7 +114,7 @@ export function ShortagesPage() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <p className="font-bold text-slate-900">{ci?.name ?? 'Item'}</p>
+                      <p className="font-bold text-slate-900 dark:text-slate-100">{ci?.name ?? 'Item'}</p>
                       <PriorityBadge priority={s.priority as Priority} />
                       <ShortageStatusBadge status={s.status as ShortageStatus} />
                     </div>
@@ -126,7 +129,7 @@ export function ShortagesPage() {
                       </button>
                     )}
 
-                    <p className="text-sm text-slate-600 mb-2">{s.reason}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">{s.reason}</p>
 
                     <div className="flex items-center gap-3 text-xs text-slate-400 flex-wrap">
                       <span>Current qty: <strong>{ci?.required_qty ?? s.current_qty}</strong></span>
@@ -134,12 +137,12 @@ export function ShortagesPage() {
                       {s.approved_qty != null && (
                         <span>Approved: <strong className="text-emerald-600">+{s.approved_qty} → new qty: {(ci?.required_qty ?? 0) + s.approved_qty}</strong></span>
                       )}
-                      <span>By: <strong className="text-slate-600">{s.profiles?.full_name ?? 'Unknown'}</strong></span>
+                      <span>By: <strong className="text-slate-600 dark:text-slate-400">{s.profiles?.full_name ?? 'Unknown'}</strong></span>
                       <span>{timeAgo(s.created_at)}</span>
                     </div>
 
                     {s.review_notes && (
-                      <p className="mt-2 text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+                      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800 rounded-lg px-3 py-2">
                         <span className="font-semibold">Note: </span>{s.review_notes}
                       </p>
                     )}
@@ -210,10 +213,10 @@ export function ShortagesPage() {
           <div className="card w-full max-w-sm p-6">
             <div className="flex items-center gap-2 mb-4">
               <MessageCircle className="w-5 h-5 text-emerald-600" />
-              <h2 className="font-bold text-slate-900">Notify Vendor</h2>
+              <h2 className="font-bold text-slate-900 dark:text-slate-100">Notify Vendor</h2>
             </div>
-            <p className="text-sm text-slate-500 mb-4">
-              Item: <strong className="text-slate-800">{vendorModal.itemName}</strong> · Qty: <strong className="text-emerald-600">+{vendorModal.qty}</strong>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+              Item: <strong className="text-slate-800 dark:text-slate-200">{vendorModal.itemName}</strong> · Qty: <strong className="text-emerald-600">+{vendorModal.qty}</strong>
             </p>
             {vendors.length === 0 ? (
               <div className="text-center py-4">
@@ -225,8 +228,8 @@ export function ShortagesPage() {
             ) : (
               <>
                 <div className="mb-4">
-                  <label className="label">Select Vendor</label>
-                  <select value={selectedVendorId} onChange={e => setSelectedVendorId(e.target.value)} className="input">
+                  <label htmlFor={`${uid}-vendor`} className="label">Select Vendor</label>
+                  <select id={`${uid}-vendor`} value={selectedVendorId} onChange={e => setSelectedVendorId(e.target.value)} className="input">
                     <option value="">Choose vendor…</option>
                     {(vendors as any[]).map((v: any) => (
                       <option key={v.id} value={v.id}>{v.name}{v.category ? ` — ${v.category}` : ''}</option>
@@ -267,13 +270,13 @@ export function ShortagesPage() {
               {actionModal.status === 'approved'
                 ? <PackagePlus className="w-5 h-5 text-emerald-600" />
                 : <X className="w-5 h-5 text-red-500" />}
-              <h2 className="font-bold text-slate-900">
+              <h2 className="font-bold text-slate-900 dark:text-slate-100">
                 {actionModal.status === 'approved' ? 'Approve Shortage' : 'Reject Request'}
               </h2>
             </div>
 
-            <p className="text-sm text-slate-500 mb-4">
-              Item: <span className="font-semibold text-slate-800">{actionModal.itemName}</span>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+              Item: <span className="font-semibold text-slate-800 dark:text-slate-200">{actionModal.itemName}</span>
               {actionModal.status === 'approved' && (
                 <> · Requested: <span className="font-semibold text-red-600">+{actionModal.requestedQty}</span></>
               )}
@@ -281,8 +284,9 @@ export function ShortagesPage() {
 
             {actionModal.status === 'approved' && (
               <div className="mb-4">
-                <label className="label">Approved Qty *</label>
+                <label htmlFor={`${uid}-approved-qty`} className="label">Approved Qty *</label>
                 <input
+                  id={`${uid}-approved-qty`}
                   type="number"
                   value={approvedQty}
                   onChange={e => setApprovedQty(e.target.value)}

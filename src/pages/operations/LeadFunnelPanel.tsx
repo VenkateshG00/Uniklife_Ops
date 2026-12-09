@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   Plus, Trash2, Edit3, X, Check, Loader2,
   Megaphone, Target, BarChart3, Download,
 } from 'lucide-react'
 import { cn, formatCurrency } from '../../lib/utils'
+import { chartAxis, chartSeries, external, neutral, status } from '../../lib/tokens'
 import { exportToExcel } from '../../lib/exportExcel'
 import {
   useAdCampaigns, useCreateAdCampaign, useUpdateAdCampaign, useDeleteAdCampaign,
@@ -14,13 +15,13 @@ import {
 } from 'recharts'
 
 const PLATFORMS: { key: AdPlatform; label: string; color: string }[] = [
-  { key: 'meta',     label: 'Meta',     color: '#1877F2' },
-  { key: 'google',   label: 'Google',   color: '#EA4335' },
-  { key: 'youtube',  label: 'YouTube',  color: '#FF0000' },
-  { key: 'whatsapp', label: 'WhatsApp', color: '#25D366' },
-  { key: 'organic',  label: 'Organic',  color: '#64748b' },
-  { key: 'referral', label: 'Referral', color: '#8b5cf6' },
-  { key: 'other',    label: 'Other',    color: '#94a3b8' },
+  { key: 'meta',     label: 'Meta',     color: external.facebook },
+  { key: 'google',   label: 'Google',   color: external.google },
+  { key: 'youtube',  label: 'YouTube',  color: external.youtube },
+  { key: 'whatsapp', label: 'WhatsApp', color: external.whatsapp },
+  { key: 'organic',  label: 'Organic',  color: neutral[500] },
+  { key: 'referral', label: 'Referral', color: chartSeries[3] },
+  { key: 'other',    label: 'Other',    color: neutral[400] },
 ]
 
 const PLATFORM_MAP = Object.fromEntries(PLATFORMS.map(p => [p.key, p]))
@@ -51,7 +52,7 @@ function FunnelSummaryCards({ totalSpend, totalLeads, cpl, paidRegs, convRate, c
     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
       <div className="card p-3 space-y-1">
         <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">Total Ad Spend</p>
-        <p className="text-lg font-bold text-slate-900">{formatCurrency(totalSpend)}</p>
+        <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{formatCurrency(totalSpend)}</p>
       </div>
       <div className="card p-3 space-y-1">
         <p className="text-xs text-slate-400 font-semibold uppercase tracking-wide">Total Leads</p>
@@ -82,24 +83,24 @@ function FunnelVisualization({ stages }: {
 }) {
   return (
     <div className="card p-4 space-y-3">
-      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
         <Target className="w-4 h-4 text-brand-500" /> Lead Funnel
       </h3>
       <div className="space-y-2">
         {stages.map((stage, i) => (
           <div key={stage.label} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700">{stage.label}</span>
-              <span className="tabular-nums text-slate-500">
+              <span className="font-semibold text-slate-700 dark:text-slate-300">{stage.label}</span>
+              <span className="tabular-nums text-slate-500 dark:text-slate-400">
                 {stage.count}{' '}
                 <span className="text-slate-400">({stage.pct.toFixed(0)}%)</span>
               </span>
             </div>
-            <div className="h-5 bg-slate-100 rounded-full overflow-hidden flex items-center">
+            <div className="h-5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden flex items-center">
               <div
                 className={cn(
                   'h-full rounded-full transition-all',
-                  i === 0 ? 'bg-blue-500' : i === 1 ? 'bg-indigo-500' : i === 2 ? 'bg-violet-500' : 'bg-emerald-500'
+                  i === 0 ? 'bg-brand-500' : i === 1 ? 'bg-indigo-500' : i === 2 ? 'bg-violet-500' : 'bg-emerald-500'
                 )}
                 style={{ width: `${Math.max(stage.pct, stage.count > 0 ? 3 : 0)}%` }}
               />
@@ -131,19 +132,19 @@ function PlatformComparison({ campaigns }: { campaigns: EventAdCampaign[] }) {
 
   return (
     <div className="card p-4 space-y-3">
-      <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
         <BarChart3 className="w-4 h-4 text-brand-500" /> Platform Comparison
       </h3>
       <ResponsiveContainer width="100%" height={250}>
         <BarChart data={chartData} margin={{ top: 5, right: 10, left: 10, bottom: 5 }}>
-          <XAxis dataKey="platform" tick={{ fontSize: 11, fill: '#64748b' }} />
-          <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(v: number) => `₹${(v / 1000).toFixed(0)}k`} />
-          <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: '#94a3b8' }} />
+          <XAxis dataKey="platform" tick={{ fontSize: 11, fill: chartAxis(false).tick }} />
+          <YAxis yAxisId="left" tick={{ fontSize: 11, fill: chartAxis(false).tick }} tickFormatter={(v: number) => `₹${(v / 1000).toFixed(0)}k`} />
+          <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11, fill: chartAxis(false).tick }} />
           <Tooltip formatter={(value, name) => [name === 'Spend' ? formatCurrency(Number(value)) : value, String(name)]} />
           <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
-          <Bar dataKey="Spend" yAxisId="left" fill="#f59e0b" radius={[4, 4, 0, 0]} maxBarSize={36} />
-          <Bar dataKey="Leads" yAxisId="right" fill="#6366f1" radius={[4, 4, 0, 0]} maxBarSize={36} />
-          <Bar dataKey="Paid" yAxisId="right" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="Spend" yAxisId="left" fill={status.warning} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="Leads" yAxisId="right" fill={chartSeries[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="Paid" yAxisId="right" fill={status.success} radius={[4, 4, 0, 0]} maxBarSize={36} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -151,6 +152,8 @@ function PlatformComparison({ campaigns }: { campaigns: EventAdCampaign[] }) {
 }
 
 export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
+  // Scopes field ids to this instance — the panel is embedded per event.
+  const uid = useId()
   const { data: campaigns = [], isLoading, isError, refetch } = useAdCampaigns(eventId)
   const createCampaign = useCreateAdCampaign(eventId)
   const updateCampaign = useUpdateAdCampaign(eventId)
@@ -257,7 +260,7 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
       {/* Campaigns Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
             <Megaphone className="w-4 h-4 text-brand-500" /> Ad Campaigns
           </h3>
           <div className="flex items-center gap-2">
@@ -298,17 +301,18 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
         </div>
 
         {showForm && (
-          <div className="card p-4 border-2 border-brand-200 space-y-3">
+          <div className="card p-4 border-2 border-brand-200 dark:border-brand-800 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-700">{editingId ? 'Edit Campaign' : 'New Campaign'}</h4>
-              <button onClick={cancelForm} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
+              <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">{editingId ? 'Edit Campaign' : 'New Campaign'}</h4>
+              <button onClick={cancelForm} aria-label="Close campaign form" className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Campaign Name *</label>
+                <label htmlFor={`${uid}-name`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Campaign Name *</label>
                 <input
+                  id={`${uid}-name`}
                   value={form.campaign_name}
                   onChange={e => setForm(f => ({ ...f, campaign_name: e.target.value }))}
                   placeholder="e.g. BOSS-21 Meta Lead Gen"
@@ -316,8 +320,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Platform</label>
+                <label htmlFor={`${uid}-platform`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Platform</label>
                 <select
+                  id={`${uid}-platform`}
                   value={form.platform}
                   onChange={e => setForm(f => ({ ...f, platform: e.target.value as AdPlatform }))}
                   className="input w-full"
@@ -328,8 +333,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
             </div>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Spend (₹)</label>
+                <label htmlFor={`${uid}-spend`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Spend (₹)</label>
                 <input
+                  id={`${uid}-spend`}
                   type="number" min={0}
                   value={form.spend || ''}
                   onChange={e => setForm(f => ({ ...f, spend: Number(e.target.value) }))}
@@ -337,8 +343,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Leads</label>
+                <label htmlFor={`${uid}-leads`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Leads</label>
                 <input
+                  id={`${uid}-leads`}
                   type="number" min={0}
                   value={form.leads_generated || ''}
                   onChange={e => setForm(f => ({ ...f, leads_generated: Number(e.target.value) }))}
@@ -346,8 +353,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Contacted</label>
+                <label htmlFor={`${uid}-contacted`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Contacted</label>
                 <input
+                  id={`${uid}-contacted`}
                   type="number" min={0}
                   value={form.leads_contacted || ''}
                   onChange={e => setForm(f => ({ ...f, leads_contacted: Number(e.target.value) }))}
@@ -355,8 +363,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Links Sent</label>
+                <label htmlFor={`${uid}-links`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Links Sent</label>
                 <input
+                  id={`${uid}-links`}
                   type="number" min={0}
                   value={form.payment_links_sent || ''}
                   onChange={e => setForm(f => ({ ...f, payment_links_sent: Number(e.target.value) }))}
@@ -364,8 +373,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Paid</label>
+                <label htmlFor={`${uid}-paid`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Paid</label>
                 <input
+                  id={`${uid}-paid`}
                   type="number" min={0}
                   value={form.paid_registrations || ''}
                   onChange={e => setForm(f => ({ ...f, paid_registrations: Number(e.target.value) }))}
@@ -375,8 +385,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Start Date</label>
+                <label htmlFor={`${uid}-start`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Start Date</label>
                 <input
+                  id={`${uid}-start`}
                   type="date"
                   value={form.start_date}
                   onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
@@ -384,8 +395,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">End Date</label>
+                <label htmlFor={`${uid}-end`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">End Date</label>
                 <input
+                  id={`${uid}-end`}
                   type="date"
                   value={form.end_date}
                   onChange={e => setForm(f => ({ ...f, end_date: e.target.value }))}
@@ -393,8 +405,9 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-500 mb-1 block">Notes</label>
+                <label htmlFor={`${uid}-notes`} className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Notes</label>
                 <input
+                  id={`${uid}-notes`}
                   value={form.notes}
                   onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                   placeholder="Optional notes"
@@ -425,7 +438,7 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
           <div className="card overflow-hidden table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+                <tr className="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wide">
                   <th className="text-left px-4 py-2.5">Campaign</th>
                   <th className="text-left px-4 py-2.5">Platform</th>
                   <th className="text-right px-4 py-2.5">Spend</th>
@@ -437,14 +450,14 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                   <th className="text-center px-4 py-2.5 w-20">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {campaigns.map(c => {
                   const plat = PLATFORM_MAP[c.platform]
                   const campaignCpl = c.leads_generated > 0 ? Number(c.spend) / c.leads_generated : 0
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                    <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-800">{c.campaign_name}</div>
+                        <div className="font-medium text-slate-800 dark:text-slate-200">{c.campaign_name}</div>
                         {(c.start_date || c.end_date) && (
                           <div className="text-xs text-slate-400 mt-0.5">
                             {c.start_date && new Date(c.start_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
@@ -456,24 +469,24 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                       <td className="px-4 py-3">
                         <span
                           className="text-xs font-semibold px-2 py-0.5 rounded-full text-white"
-                          style={{ backgroundColor: plat?.color ?? '#94a3b8' }}
+                          style={{ backgroundColor: plat?.color ?? neutral[400] }}
                         >
                           {plat?.label ?? c.platform}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatCurrency(Number(c.spend))}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">{formatCurrency(Number(c.spend))}</td>
                       <td className="px-4 py-3 text-right tabular-nums font-medium text-brand-600">{c.leads_generated}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-500 hidden md:table-cell">{c.leads_contacted}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-500 hidden md:table-cell">{c.payment_links_sent}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-500 dark:text-slate-400 hidden md:table-cell">{c.leads_contacted}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-500 dark:text-slate-400 hidden md:table-cell">{c.payment_links_sent}</td>
                       <td className="px-4 py-3 text-right tabular-nums font-medium text-emerald-600">{c.paid_registrations}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-amber-600 hidden md:table-cell">{formatCurrency(campaignCpl)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-center gap-1">
-                          <button onClick={() => startEdit(c)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-brand-600 transition-colors" title="Edit" aria-label="Edit campaign">
+                          <button onClick={() => startEdit(c)} className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 hover:text-brand-600 transition-colors" title="Edit" aria-label="Edit campaign">
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           {isAdmin && (
-                            <button onClick={() => { if (confirm('Remove this campaign?')) deleteCampaign.mutate(c.id) }} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors" title="Delete" aria-label="Delete campaign">
+                            <button onClick={() => { if (confirm('Remove this campaign?')) deleteCampaign.mutate(c.id) }} className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-slate-400 hover:text-red-600 transition-colors" title="Delete" aria-label="Delete campaign">
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
@@ -484,15 +497,15 @@ export function LeadFunnelPanel({ eventId, isAdmin }: Props) {
                 })}
               </tbody>
               <tfoot>
-                <tr className="bg-slate-50 font-semibold text-sm">
-                  <td className="px-4 py-2.5 text-slate-700" colSpan={2}>Total ({campaigns.length})</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-900">{formatCurrency(totalSpend)}</td>
+                <tr className="bg-slate-50 dark:bg-slate-800 font-semibold text-sm">
+                  <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300" colSpan={2}>Total ({campaigns.length})</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-900 dark:text-slate-100">{formatCurrency(totalSpend)}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-brand-600">{totalLeads}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-500 hidden md:table-cell">{totalContacted}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-500 hidden md:table-cell">{totalLinksSent}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-500 dark:text-slate-400 hidden md:table-cell">{totalContacted}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-slate-500 dark:text-slate-400 hidden md:table-cell">{totalLinksSent}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-emerald-600">{totalPaid}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-amber-600 hidden md:table-cell">{formatCurrency(cpl)}</td>
-                  <td />
+                  <td><span className="sr-only">Actions</span></td>
                 </tr>
               </tfoot>
             </table>

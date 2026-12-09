@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -22,6 +22,7 @@ type RegForm = z.infer<typeof regSchema>
 const TICKET_TYPES = ['general','vip','speaker','sponsor','press','staff','volunteer']
 
 export function AttendeesPage() {
+  const uid = useId()
   const { data: events = [] } = useEvents()
   const [selectedEventId, setSelectedEventId] = useState<string>('')
   const [showRegister, setShowRegister] = useState(false)
@@ -83,7 +84,7 @@ export function AttendeesPage() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-6">
               <div className="text-center">
-                <p className="text-2xl font-bold text-slate-900">{attendees.length}</p>
+                <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{attendees.length}</p>
                 <p className="text-xs text-slate-400">Registered</p>
               </div>
               <div className="text-center">
@@ -125,7 +126,7 @@ export function AttendeesPage() {
         {!eventId && (
           <div className="card p-12 text-center text-slate-400">
             <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No events found</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No events found</p>
             <p className="text-sm mt-1">Create an event first to manage attendees</p>
           </div>
         )}
@@ -139,7 +140,7 @@ export function AttendeesPage() {
         {eventId && !isLoading && attendees.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No attendees yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No attendees yet</p>
             <p className="text-sm mt-1 mb-4">Register attendees for this event</p>
             <button className="btn btn-primary" onClick={() => setShowRegister(true)}>
               <Plus className="w-4 h-4" /> Register First Attendee
@@ -151,25 +152,25 @@ export function AttendeesPage() {
           <div className="card overflow-hidden table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Name</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Contact</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Ticket</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
-                  <th className="px-3 py-3" />
+                <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-100 dark:border-slate-700">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Name</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Contact</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Ticket</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Status</th>
+                  <th className="px-3 py-3" aria-label="Actions" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                 {filtered.map(att => (
-                  <tr key={att.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={att.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-slate-900">{att.full_name}</p>
+                      <p className="font-semibold text-slate-900 dark:text-slate-100">{att.full_name}</p>
                     </td>
-                    <td className="px-3 py-3.5 text-slate-500 text-xs hidden md:table-cell">
+                    <td className="px-3 py-3.5 text-slate-500 dark:text-slate-400 text-xs hidden md:table-cell">
                       {att.phone || att.email || '—'}
                     </td>
                     <td className="px-3 py-3.5">
-                      <p className="font-mono text-xs text-slate-600">{att.ticket_code ?? '—'}</p>
+                      <p className="font-mono text-xs text-slate-600 dark:text-slate-400">{att.ticket_code ?? '—'}</p>
                       <span className="badge badge-pending text-[10px] mt-0.5">{att.ticket_type}</span>
                     </td>
                     <td className="px-3 py-3.5">
@@ -203,43 +204,43 @@ export function AttendeesPage() {
       <Modal open={showRegister} onClose={() => { setShowRegister(false); reset() }} title="Register Attendee" size="md">
         <form onSubmit={handleSubmit(onRegister)} className="space-y-4">
           <div>
-            <label className="label">Full Name *</label>
-            <input {...register('full_name')} className={cn('input', errors.full_name && 'input-error')} placeholder="Attendee full name" />
+            <label htmlFor={`${uid}-full-name`} className="label">Full Name *</label>
+            <input {...register('full_name')} id={`${uid}-full-name`} className={cn('input', errors.full_name && 'input-error')} placeholder="Attendee full name" />
             {errors.full_name && <p className="error-msg">{errors.full_name.message}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Phone</label>
-              <input {...register('phone')} className="input" placeholder="+91 9999999999" />
+              <label htmlFor={`${uid}-phone`} className="label">Phone</label>
+              <input {...register('phone')} id={`${uid}-phone`} type="tel" autoComplete="tel" className="input" placeholder="+91 9999999999" />
             </div>
             <div>
-              <label className="label">Email</label>
-              <input {...register('email')} type="email" className="input" placeholder="email@example.com" />
+              <label htmlFor={`${uid}-email`} className="label">Email</label>
+              <input {...register('email')} id={`${uid}-email`} type="email" autoComplete="email" className="input" placeholder="email@example.com" />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Ticket Type</label>
-              <select {...register('ticket_type')} className="input">
+              <label htmlFor={`${uid}-ticket-type`} className="label">Ticket Type</label>
+              <select {...register('ticket_type')} id={`${uid}-ticket-type`} className="input">
                 {TICKET_TYPES.map(t => (
                   <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="label">Ticket Code (auto if blank)</label>
-              <input {...register('ticket_code')} className="input" placeholder="Auto-generated" />
+              <label htmlFor={`${uid}-ticket-code`} className="label">Ticket Code (auto if blank)</label>
+              <input {...register('ticket_code')} id={`${uid}-ticket-code`} className="input" placeholder="Auto-generated" />
             </div>
           </div>
 
           <div>
-            <label className="label">Notes</label>
-            <textarea {...register('notes')} rows={2} className="input resize-none" />
+            <label htmlFor={`${uid}-notes`} className="label">Notes</label>
+            <textarea {...register('notes')} id={`${uid}-notes`} rows={2} className="input resize-none" />
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={() => { setShowRegister(false); reset() }} className="btn btn-secondary">Cancel</button>
             <button type="submit" disabled={register_.isPending} className="btn btn-primary px-6">
               {register_.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Registering…</> : 'Register'}

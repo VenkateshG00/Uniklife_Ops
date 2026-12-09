@@ -23,6 +23,7 @@ import { LeadFunnelPanel } from './LeadFunnelPanel'
 import { TourSelector } from './TourSelector'
 import { UpsellPanel } from './UpsellPanel'
 import { BudgetApprovalPanel } from './BudgetApprovalPanel'
+import { EventProjectsPanel } from './EventProjectsPanel'
 
 type FilterTab = 'all' | 'pending' | 'completed' | 'shortage' | 'critical'
 
@@ -38,12 +39,12 @@ const PHASE_LABELS: Record<EventPhase, string> = {
 }
 
 const PHASE_STYLES: Record<EventPhase, string> = {
-  planning:    'bg-blue-50 text-blue-700 border-blue-200',
+  planning:    'bg-brand-50 text-brand-700 border-brand-200',
   preparation: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   dispatch:    'bg-amber-50 text-amber-700 border-amber-200',
   event_day:   'bg-emerald-50 text-emerald-700 border-emerald-200',
   post_event:  'bg-violet-50 text-violet-700 border-violet-200',
-  closed:      'bg-slate-100 text-slate-500 border-slate-200',
+  closed:      'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700',
 }
 
 function computePhase(
@@ -81,8 +82,8 @@ function calcReadiness(items: Array<{ status: string; is_critical: boolean }>) {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  pending:    'bg-slate-100 text-slate-600 border-slate-200',
-  packed:     'bg-blue-50 text-blue-700 border-blue-200',
+  pending:    'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700',
+  packed:     'bg-brand-50 text-brand-700 border-brand-200',
   dispatched: 'bg-amber-50 text-amber-700 border-amber-200',
   at_venue:   'bg-emerald-50 text-emerald-700 border-emerald-200',
   issue:      'bg-red-50 text-red-700 border-red-200',
@@ -203,7 +204,7 @@ export function EventControlCenter() {
                   disabled={updatePlan.isPending}
                   className={cn(
                     'text-xs font-semibold px-2.5 py-1 rounded-full border cursor-pointer appearance-none',
-                    PHASE_STYLES[planPhase] ?? 'bg-blue-50 text-blue-700 border-blue-200'
+                    PHASE_STYLES[planPhase] ?? 'bg-brand-50 text-brand-700 border-brand-200'
                   )}
                 >
                   {PHASE_ORDER.filter(p => p !== 'closed').map(p => (
@@ -217,7 +218,7 @@ export function EventControlCenter() {
               )
             )}
             {planPhase === 'closed' && (
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-slate-100 text-slate-500 border-slate-200">
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full border bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700">
                 Closed
               </span>
             )}
@@ -261,20 +262,20 @@ export function EventControlCenter() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
           <div className="card p-6 flex flex-col items-center justify-center">
             <ReadinessGauge pct={readinessPct} />
-            <p className="text-sm text-slate-500 mt-2">Overall Readiness</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">Overall Readiness</p>
             <p className="text-xs text-slate-400">Critical: {kpis.criticalPct}%</p>
           </div>
           <div className="lg:col-span-3 grid grid-cols-2 md:grid-cols-4 gap-3">
             <KpiCard label="Total Items"  value={kpis.total}       icon={ClipboardList} iconBg="bg-slate-50"   iconColor="text-slate-500" accent="border-slate-300" />
             <KpiCard label="Completed"    value={kpis.completed}   icon={CheckCircle2}  iconBg="bg-emerald-50" iconColor="text-emerald-600" accent="border-emerald-400" />
-            <KpiCard label="In Progress"  value={kpis.inProgress}  icon={Clock}         iconBg="bg-blue-50"    iconColor="text-blue-600"   accent="border-blue-400" />
+            <KpiCard label="In Progress"  value={kpis.inProgress}  icon={Clock}         iconBg="bg-brand-50"    iconColor="text-brand-600"   accent="border-brand-400" />
             <KpiCard label="Open Shortages" value={kpis.openShortages} icon={AlertTriangle} iconBg="bg-red-50" iconColor="text-red-600" accent="border-red-400" />
           </div>
         </div>
 
         {/* Checklist */}
         <div className="card overflow-hidden table-scroll">
-          <div className="flex items-center gap-1 px-5 py-3 border-b border-slate-100 overflow-x-auto">
+          <div className="flex items-center gap-1 px-5 py-3 border-b border-slate-100 dark:border-slate-700 overflow-x-auto">
             {tabs.map(t => (
               <button
                 key={t.key}
@@ -283,7 +284,7 @@ export function EventControlCenter() {
                   'px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
                   activeTab === t.key
                     ? 'bg-brand-600 text-white'
-                    : 'text-slate-500 hover:bg-slate-100'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                 )}
               >
                 {t.label} <span className="ml-1 opacity-70">{t.count}</span>
@@ -304,30 +305,30 @@ export function EventControlCenter() {
           ) : (
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 uppercase">Item</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase hidden md:table-cell">Category</th>
-                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 uppercase">Required</th>
-                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 uppercase">Ready</th>
-                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">At Venue</th>
-                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Returned</th>
-                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
+                <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-700">
+                  <th className="text-left px-5 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Item</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden md:table-cell">Category</th>
+                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Required</th>
+                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Ready</th>
+                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">At Venue</th>
+                  <th className="text-center px-2 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase hidden lg:table-cell">Returned</th>
+                  <th className="text-left px-3 py-3 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-50 dark:divide-slate-700">
                 {filtered.map(item => {
                   const gap = item.required_qty - (item.packed_qty ?? 0)
                   const isReusable = item.item_type === 'reusable'
                   const isPostEvent = planPhase === 'post_event' || planPhase === 'closed'
                   const dmgLoss = (item.damaged_qty ?? 0) + (item.lost_qty ?? 0)
                   return (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         {item.is_critical && (
                           <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" title="Critical" />
                         )}
-                        <span className="font-semibold text-slate-900">{item.name}</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{item.name}</span>
                         {pendingShortageItemIds.has(item.id) && (
                           <span className="flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100 border border-amber-300 rounded-full px-1.5 py-0.5">
                             <AlertTriangle className="w-2.5 h-2.5" /> Shortage
@@ -362,8 +363,9 @@ export function EventControlCenter() {
                       {openIssueId === item.id && (
                         <div className="mt-1.5 flex items-center gap-1.5">
                           <input
-                            autoFocus
+                            ref={el => el?.focus()}
                             type="text"
+                            aria-label={`Describe the issue with ${item.name}`}
                             placeholder="Describe the issue…"
                             value={issueDrafts[item.id] ?? ''}
                             onChange={e => setIssueDrafts(d => ({ ...d, [item.id]: e.target.value }))}
@@ -393,16 +395,17 @@ export function EventControlCenter() {
                         {isReusable && <span className="text-[9px] font-semibold text-violet-600 bg-violet-50 border border-violet-200 rounded-full px-1.5 py-0.5 uppercase tracking-wide">Reusable</span>}
                       </div>
                     </td>
-                    <td className="px-3 py-3.5 text-slate-500 hidden md:table-cell text-xs">
+                    <td className="px-3 py-3.5 text-slate-500 dark:text-slate-400 hidden md:table-cell text-xs">
                       {(item as any).material_categories?.name ?? '—'}
                     </td>
-                    <td className="px-2 py-3.5 text-center font-mono text-slate-700 font-semibold">
+                    <td className="px-2 py-3.5 text-center font-mono text-slate-700 dark:text-slate-300 font-semibold">
                       {item.required_qty}
                     </td>
                     <td className="px-2 py-3.5 text-center">
                       <input
                         type="number"
                         min={0}
+                        aria-label={`Packed quantity for ${item.name}`}
                         defaultValue={item.packed_qty ?? 0}
                         onBlur={e => {
                           const v = parseInt(e.target.value)
@@ -411,8 +414,8 @@ export function EventControlCenter() {
                           }
                         }}
                         className={cn(
-                          'w-14 text-center font-mono text-sm border rounded-lg px-1 py-0.5 bg-white',
-                          gap > 0 ? 'border-red-300 text-red-700' : 'border-slate-200 text-emerald-700'
+                          'w-14 text-center font-mono text-sm border rounded-lg px-1 py-0.5 bg-white dark:bg-slate-800',
+                          gap > 0 ? 'border-red-300 text-red-700' : 'border-slate-200 dark:border-slate-700 text-emerald-700'
                         )}
                       />
                     </td>
@@ -420,6 +423,7 @@ export function EventControlCenter() {
                       <input
                         type="number"
                         min={0}
+                        aria-label={`Venue-verified quantity for ${item.name}`}
                         defaultValue={item.venue_verified_qty ?? 0}
                         onBlur={e => {
                           const v = parseInt(e.target.value)
@@ -427,7 +431,7 @@ export function EventControlCenter() {
                             updateQty.mutate({ id: item.id, field: 'venue_verified_qty' as QtyField, qty: v })
                           }
                         }}
-                        className="w-14 text-center font-mono text-sm border border-slate-200 rounded-lg px-1 py-0.5 bg-white text-slate-700"
+                        className="w-14 text-center font-mono text-sm border border-slate-200 dark:border-slate-700 rounded-lg px-1 py-0.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                       />
                     </td>
                     <td className="px-2 py-3.5 text-center hidden lg:table-cell">
@@ -473,6 +477,13 @@ export function EventControlCenter() {
             </table>
           )}
         </div>
+
+        {/* Projects — execution, so it sits above the financial panels */}
+        {ev && (
+          <div className="card p-5">
+            <EventProjectsPanel eventId={ev.id} eventTitle={ev.title} canCreate={isAdmin()} />
+          </div>
+        )}
 
         {/* Budget */}
         {ev && (
@@ -527,7 +538,7 @@ export function EventControlCenter() {
           <div className="card p-5">
             <div className="section-header mb-4">
               <h2 className="section-title flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-blue-500" /> Lead Funnel
+                <Megaphone className="w-4 h-4 text-brand-500" /> Lead Funnel
               </h2>
             </div>
             <LeadFunnelPanel eventId={ev.id} isAdmin={isAdmin()} />
@@ -581,10 +592,10 @@ export function EventControlCenter() {
                   <div key={s.id} className="flex items-start gap-2">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm font-semibold text-slate-800">{s.event_checklist_items?.name ?? 'Item'}</span>
+                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{s.event_checklist_items?.name ?? 'Item'}</span>
                         <ShortageStatusBadge status={s.status} />
                       </div>
-                      <p className="text-xs text-slate-500">+{s.additional_qty_requested} needed · {s.profiles?.full_name ?? 'Unknown'}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">+{s.additional_qty_requested} needed · {s.profiles?.full_name ?? 'Unknown'}</p>
                     </div>
                     {s.status === 'pending' && (
                       <div className="flex gap-1 shrink-0">
@@ -612,15 +623,15 @@ export function EventControlCenter() {
             {ev?.event_manager_id || ev?.office_coordinator_id ? (
               <div className="space-y-2 text-sm">
                 {ev.event_manager_id && (
-                  <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50">
+                  <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
                     <div className="w-7 h-7 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">M</div>
-                    <span className="text-slate-700">Event Manager</span>
+                    <span className="text-slate-700 dark:text-slate-300">Event Manager</span>
                   </div>
                 )}
                 {ev.office_coordinator_id && (
-                  <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50">
+                  <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
                     <div className="w-7 h-7 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center text-xs font-bold">O</div>
-                    <span className="text-slate-700">Office Coordinator</span>
+                    <span className="text-slate-700 dark:text-slate-300">Office Coordinator</span>
                   </div>
                 )}
               </div>

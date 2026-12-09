@@ -1,10 +1,12 @@
 import { supabase } from '../lib/supabase'
 
+const REQUESTER = 'requester:profiles!requested_by(id, full_name, avatar_url)'
+
 export const approvalService = {
   async listApprovals(eventId: string) {
     const { data, error } = await supabase
       .from('budget_approvals')
-      .select('*, requester:profiles!requested_by(full_name)')
+      .select(`*, ${REQUESTER}`)
       .eq('event_id', eventId)
       .order('requested_at', { ascending: false })
     if (error) throw error
@@ -14,10 +16,22 @@ export const approvalService = {
   async listPendingApprovals(eventId: string) {
     const { data, error } = await supabase
       .from('budget_approvals')
-      .select('*, requester:profiles!requested_by(full_name)')
+      .select(`*, ${REQUESTER}`)
       .eq('event_id', eventId)
       .eq('status', 'pending')
       .order('requested_at', { ascending: false })
+    if (error) throw error
+    return data ?? []
+  },
+
+  async listByOrg(organizationId: string, status?: 'pending' | 'approved' | 'rejected' | 'cancelled') {
+    let q = supabase
+      .from('budget_approvals')
+      .select(`*, events(title), ${REQUESTER}`)
+      .eq('organization_id', organizationId)
+      .order('requested_at', { ascending: false })
+    if (status) q = q.eq('status', status)
+    const { data, error } = await q
     if (error) throw error
     return data ?? []
   },

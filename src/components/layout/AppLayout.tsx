@@ -2,11 +2,14 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { useUiStore } from '../../stores/uiStore'
 import { useRealtimeSync } from '../../hooks/useRealtimeSync'
-import { cn } from '../../lib/utils'
 import { useEffect } from 'react'
+import { GlobalSearchModal } from '../search/GlobalSearchModal'
 
 export function AppLayout() {
-  const { sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, setIsOnline } = useUiStore()
+  const {
+    mobileSidebarOpen, setMobileSidebarOpen, setIsOnline,
+    globalSearchOpen, setGlobalSearchOpen,
+  } = useUiStore()
   useRealtimeSync()
   const location = useLocation()
 
@@ -14,6 +17,18 @@ export function AppLayout() {
   useEffect(() => {
     setMobileSidebarOpen(false)
   }, [location.pathname, setMobileSidebarOpen])
+
+  // Escape closes the mobile sidebar. Without this a keyboard user could open
+  // the rail and have no way out but a route change — the backdrop is
+  // mouse-only by design.
+  useEffect(() => {
+    if (!mobileSidebarOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSidebarOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileSidebarOpen, setMobileSidebarOpen])
 
   useEffect(() => {
     const onOnline  = () => setIsOnline(true)
@@ -26,11 +41,34 @@ export function AppLayout() {
     }
   }, [setIsOnline])
 
+  // Cmd+K (Mac) / Ctrl+K (everywhere else) opens the global search palette
+  // from any page, not just where the search button happens to be mounted.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setGlobalSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setGlobalSearchOpen])
+
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-slate-50">
-      {/* Mobile backdrop */}
+    <div className="flex h-[100dvh] overflow-hidden bg-slate-50 dark:bg-slate-900">
+      {/* First focusable element, so a keyboard user can bypass the 12-item
+          rail instead of tabbing through it on every page. */}
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
+      {/* Mobile backdrop: mouse convenience only, so `aria-hidden` keeps it out
+          of the accessibility tree entirely — it is a sibling of the content,
+          not a wrapper, so hiding it hides nothing else. Escape closes the rail
+          (see above) and the nav toggle is the keyboard path. */}
       {mobileSidebarOpen && (
         <div
+          aria-hidden="true"
           className="fixed inset-0 z-30 bg-black/50 md:hidden"
           onClick={() => setMobileSidebarOpen(false)}
         />
@@ -38,20 +76,23 @@ export function AppLayout() {
 
       <Sidebar />
 
-      <div
-        className={cn(
-          'flex flex-col flex-1 overflow-hidden transition-all duration-200',
-          // Desktop: offset by sidebar width
-          'md:ml-[256px]',
-          sidebarCollapsed && 'md:ml-[72px]',
-          // Mobile: full width (sidebar is an overlay)
-          'ml-0'
-        )}
-      >
-        <div className="flex flex-col flex-1 overflow-y-auto">
+      {/* Desktop: offset by the 72px rail. Mobile: full width (rail is an overlay). */}
+      <div className="flex flex-col flex-1 overflow-hidden ml-0 md:ml-[72px]">
+        {/* tabIndex -1 so the skip link moves focus here, not just the scroll
+            position — otherwise the next Tab would return to the rail. */}
+        <div
+          id="main-content"
+          tabIndex={-1}
+          className="flex flex-col flex-1 overflow-y-auto focus:outline-none"
+        >
           <Outlet />
         </div>
       </div>
+
+      <GlobalSearchModal
+        open={globalSearchOpen}
+        onClose={() => setGlobalSearchOpen(false)}
+      />
     </div>
   )
 }

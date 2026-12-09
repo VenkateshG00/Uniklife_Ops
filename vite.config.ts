@@ -1,10 +1,14 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
 import { copyFileSync } from 'fs'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const supabaseTarget = env.VITE_SUPABASE_URL
+
+  return {
   plugins: [
     // Cloudflare Pages SPA fallback: serve 404.html for unmatched routes
     {
@@ -106,5 +110,20 @@ export default defineConfig({
   server: {
     port: 5173,
     open: true,
+    // Embedded browsers (VS Code's Simple Browser) sandbox the page and block
+    // cross-origin calls to supabase.co, which surfaces as "Failed to fetch".
+    // Proxying keeps every dev request same-origin on localhost.
+    proxy: supabaseTarget
+      ? {
+          '/sb': {
+            target: supabaseTarget,
+            changeOrigin: true,
+            secure: true,
+            ws: true,
+            rewrite: (p) => p.replace(/^\/sb/, ''),
+          },
+        }
+      : undefined,
   },
+  }
 })

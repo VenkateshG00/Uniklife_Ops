@@ -11,6 +11,7 @@ import {
 import { usePnL, type PnLData } from '../../hooks/usePnL'
 import { useOperationPlanByEvent } from '../../hooks/useEvents'
 import { formatCurrency, cn } from '../../lib/utils'
+import { status } from '../../lib/tokens'
 import { useRole } from '../../hooks/useRole'
 import type { Event, TourSplitMethod, TourSharedCost } from '../../types'
 import {
@@ -38,7 +39,7 @@ import {
 import { Header } from '../../components/layout/Header'
 
 const PROGRAM_COLORS: Record<string, string> = {
-  BOSS: 'bg-blue-100 text-blue-700',
+  BOSS: 'bg-brand-100 text-brand-700',
   UBM: 'bg-purple-100 text-purple-700',
   MSGB: 'bg-emerald-100 text-emerald-700',
   'VK-M': 'bg-amber-100 text-amber-700',
@@ -73,7 +74,7 @@ function EventPnLRow({
 
   if (pnl.isLoading) {
     return (
-      <tr className="border-b border-slate-100">
+      <tr className="border-b border-slate-100 dark:border-slate-700">
         <td colSpan={6} className="px-4 py-3 text-center text-sm text-slate-400">
           <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
           Loading…
@@ -84,20 +85,20 @@ function EventPnLRow({
 
   return (
     <tr
-      className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors"
+      className="border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors"
       onClick={() => plan ? navigate(`/operations/${plan.id}`) : undefined}
     >
       <td className="px-4 py-3">
-        <span className="text-sm font-medium text-slate-900">{event.title}</span>
+        <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{event.title}</span>
       </td>
-      <td className="px-4 py-3 text-sm text-slate-600">{event.venue_name}</td>
+      <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-400">{event.venue_name}</td>
       <td className="px-4 py-3 text-sm text-right font-medium text-emerald-600">
         {formatCurrency(pnl.netRevenue)}
       </td>
       <td className="px-4 py-3 text-sm text-right font-medium text-red-600">
         {formatCurrency(pnl.totalActual)}
       </td>
-      <td className="px-4 py-3 text-sm text-right text-slate-600">
+      <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-400">
         {formatCurrency(sharedAllocation)}
       </td>
       <td className={cn(
@@ -148,7 +149,7 @@ function SharedCostForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-slate-50 rounded-lg p-4 space-y-3">
+    <form onSubmit={handleSubmit} className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-4 space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <input
           className="border rounded-lg px-3 py-2 text-sm"
@@ -196,7 +197,7 @@ function SharedCostForm({
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-slate-600 text-sm rounded-lg hover:bg-slate-100"
+          className="px-4 py-2 text-slate-600 dark:text-slate-400 text-sm rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
         >
           Cancel
         </button>
@@ -232,7 +233,7 @@ export function TourPnLPage() {
     })
   }, [])
 
-  if (!tourId) return <div className="p-8 text-center text-slate-500">Tour not found</div>
+  if (!tourId) return <div className="p-8 text-center text-slate-500 dark:text-slate-400">Tour not found</div>
 
   // Compute tour totals
   const tourTotalRevenue = Object.values(pnlMap).reduce((s, p) => s + p.netRevenue, 0)
@@ -268,7 +269,7 @@ export function TourPnLPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
         <Header title="Tour P&L" />
         <div className="flex items-center justify-center p-12">
           <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
@@ -279,40 +280,40 @@ export function TourPnLPage() {
 
   if (tourError || !tour) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
         <Header title="Tour P&L" />
         <div className="max-w-3xl mx-auto p-6 text-center">
           <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-3" />
-          <h2 className="text-lg font-semibold text-slate-900 mb-1">Tour not found</h2>
-          <p className="text-sm text-slate-500 mb-4">The tour may have been deleted or you don't have access.</p>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-1">Tour not found</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">The tour may have been deleted or you don't have access.</p>
           <button onClick={() => navigate(-1)} className="text-brand-600 text-sm hover:underline">Go back</button>
         </div>
       </div>
     )
   }
 
-  const programBadge = PROGRAM_COLORS[tour.program] ?? 'bg-slate-100 text-slate-700'
+  const programBadge = PROGRAM_COLORS[tour.program] ?? 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
       <Header title={tour.name} subtitle={`${tour.program} · ${tour.year}`} />
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
         {/* Back link */}
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700"
+          className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
         >
           <ArrowLeft className="w-4 h-4" /> Back
         </button>
 
         {/* Tour header */}
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold text-slate-900">{tour.name}</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{tour.name}</h1>
           <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', programBadge)}>
             {tour.program}
           </span>
-          <span className="text-sm text-slate-500">{tour.year}</span>
+          <span className="text-sm text-slate-500 dark:text-slate-400">{tour.year}</span>
         </div>
 
         {/* Summary cards */}
@@ -347,10 +348,10 @@ export function TourPnLPage() {
         </div>
 
         {/* Per-city breakdown table */}
-        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-slate-500" />
-            <h2 className="text-sm font-semibold text-slate-900">Per-City Breakdown</h2>
+        <div className="bg-white dark:bg-slate-800 rounded-xl border dark:border-slate-700 shadow-sm overflow-hidden">
+          <div className="px-4 py-3 border-b dark:border-slate-700 flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Per-City Breakdown</h2>
           </div>
           {events.length === 0 ? (
             <div className="p-6 text-center text-sm text-slate-400">
@@ -360,7 +361,7 @@ export function TourPnLPage() {
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-slate-50 text-xs text-slate-500 uppercase">
+                  <tr className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500 dark:text-slate-400 uppercase">
                     <th className="text-left px-4 py-2 font-medium">City / Event</th>
                     <th className="text-left px-4 py-2 font-medium">Venue</th>
                     <th className="text-right px-4 py-2 font-medium">Revenue</th>
@@ -381,11 +382,11 @@ export function TourPnLPage() {
                 </tbody>
                 {allDataLoaded && (
                   <tfoot>
-                    <tr className="bg-slate-50 font-semibold text-sm">
-                      <td className="px-4 py-3 text-slate-900" colSpan={2}>Tour Total</td>
+                    <tr className="bg-slate-50 dark:bg-slate-800/50 font-semibold text-sm">
+                      <td className="px-4 py-3 text-slate-900 dark:text-slate-100" colSpan={2}>Tour Total</td>
                       <td className="px-4 py-3 text-right text-emerald-600">{formatCurrency(tourTotalRevenue)}</td>
                       <td className="px-4 py-3 text-right text-red-600">{formatCurrency(tourTotalExpenses)}</td>
-                      <td className="px-4 py-3 text-right text-slate-600">{formatCurrency(totalSharedCosts)}</td>
+                      <td className="px-4 py-3 text-right text-slate-600 dark:text-slate-400">{formatCurrency(totalSharedCosts)}</td>
                       <td className={cn('px-4 py-3 text-right', tourNetPnL >= 0 ? 'text-emerald-600' : 'text-red-600')}>
                         {formatCurrency(tourNetPnL)}
                       </td>
@@ -399,8 +400,8 @@ export function TourPnLPage() {
 
         {/* Per-city bar chart */}
         {chartData.length > 0 && allDataLoaded && (
-          <div className="bg-white rounded-xl border shadow-sm p-4">
-            <h2 className="text-sm font-semibold text-slate-900 mb-3">Revenue vs Expenses by City</h2>
+          <div className="bg-white dark:bg-slate-800 rounded-xl border dark:border-slate-700 shadow-sm p-4">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">Revenue vs Expenses by City</h2>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} barGap={4}>
@@ -408,8 +409,8 @@ export function TourPnLPage() {
                   <YAxis tickFormatter={v => `₹${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 12 }} />
                   <Tooltip formatter={(v) => formatCurrency(Number(v))} />
                   <Legend />
-                  <Bar dataKey="Revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Expenses" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Revenue" fill={status.success} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Expenses" fill={status.danger} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -417,13 +418,13 @@ export function TourPnLPage() {
         )}
 
         {/* Shared costs section */}
-        <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-          <div className="px-4 py-3 border-b flex items-center justify-between">
+        <div className="bg-white dark:bg-slate-800 rounded-xl border dark:border-slate-700 shadow-sm overflow-hidden">
+          <div className="px-4 py-3 border-b dark:border-slate-700 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <IndianRupee className="w-4 h-4 text-slate-500" />
-              <h2 className="text-sm font-semibold text-slate-900">Shared Tour Costs</h2>
+              <IndianRupee className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Shared Tour Costs</h2>
               {totalSharedCosts > 0 && (
-                <span className="text-xs text-slate-500">({formatCurrency(totalSharedCosts)} total)</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">({formatCurrency(totalSharedCosts)} total)</span>
               )}
             </div>
             {!showCostForm && !editingCost && (
@@ -469,7 +470,7 @@ export function TourPnLPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-slate-500 uppercase border-b">
+                    <tr className="text-xs text-slate-500 dark:text-slate-400 uppercase border-b dark:border-slate-700">
                       <th className="text-left px-3 py-2 font-medium">Label</th>
                       <th className="text-right px-3 py-2 font-medium">Amount</th>
                       <th className="text-left px-3 py-2 font-medium">Split Method</th>
@@ -485,20 +486,20 @@ export function TourPnLPage() {
                           : null
 
                       return (
-                        <tr key={cost.id} className="border-b border-slate-100">
-                          <td className="px-3 py-2 text-slate-900">
+                        <tr key={cost.id} className="border-b border-slate-100 dark:border-slate-700">
+                          <td className="px-3 py-2 text-slate-900 dark:text-slate-100">
                             {cost.label}
                             {cost.notes && (
                               <span className="block text-xs text-slate-400">{cost.notes}</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-right font-medium text-slate-900">
+                          <td className="px-3 py-2 text-right font-medium text-slate-900 dark:text-slate-100">
                             {formatCurrency(Number(cost.amount))}
                           </td>
-                          <td className="px-3 py-2 text-slate-600">
+                          <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
                             {SPLIT_LABELS[cost.split_method]}
                           </td>
-                          <td className="px-3 py-2 text-slate-500">
+                          <td className="px-3 py-2 text-slate-500 dark:text-slate-400">
                             {perEvent != null
                               ? `${formatCurrency(perEvent)} × ${events.length}`
                               : 'Variable'}
@@ -507,7 +508,7 @@ export function TourPnLPage() {
                             <div className="flex items-center justify-end gap-1">
                               <button
                                 onClick={() => { setEditingCost(cost); setShowCostForm(false) }}
-                                className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-600"
+                                className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600"
                                 aria-label="Edit shared cost"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -573,12 +574,12 @@ function SummaryCard({
     <div className={cn('rounded-xl border p-4', color)}>
       <div className="flex items-center gap-2 mb-1">
         {icon}
-        <span className="text-xs text-slate-600">{label}</span>
+        <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>
       </div>
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-slate-400 mt-1" />
       ) : (
-        <span className="text-lg font-bold text-slate-900">{value}</span>
+        <span className="text-lg font-bold text-slate-900 dark:text-slate-100">{value}</span>
       )}
     </div>
   )

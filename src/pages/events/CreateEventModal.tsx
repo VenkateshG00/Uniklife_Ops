@@ -163,7 +163,7 @@ export function CreateEventModal({ open, onClose, onCreated }: Props) {
         </F>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
           <button type="button" onClick={() => { reset(); onClose() }} className="btn btn-secondary">
             Cancel
           </button>

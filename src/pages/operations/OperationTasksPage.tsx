@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -37,6 +37,7 @@ const PRIORITIES: Priority[] = ['critical','high','medium','low']
 const CATEGORIES = ['venue','logistics','catering','av_tech','security','registration','staff','communications','general']
 
 export function OperationTasksPage() {
+  const uid = useId()
   const { id: planId } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [showAdd, setShowAdd] = useState(false)
@@ -89,7 +90,7 @@ export function OperationTasksPage() {
         {tasks.length > 0 && (
           <div className="grid grid-cols-3 gap-4">
             <div className="card p-4 text-center">
-              <p className="text-2xl font-bold text-slate-900">{tasks.length}</p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{tasks.length}</p>
               <p className="text-xs text-slate-400 mt-0.5">Total</p>
             </div>
             <div className="card p-4 text-center">
@@ -112,7 +113,7 @@ export function OperationTasksPage() {
         {!isLoading && tasks.length === 0 && (
           <div className="card p-12 text-center text-slate-400">
             <ClipboardList className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="font-semibold text-slate-600">No tasks yet</p>
+            <p className="font-semibold text-slate-600 dark:text-slate-400">No tasks yet</p>
             <p className="text-sm mt-1 mb-4">Add tasks to assign work to your team</p>
             <button className="btn btn-primary" onClick={() => setShowAdd(true)}>
               <Plus className="w-4 h-4" /> Add First Task
@@ -149,7 +150,7 @@ export function OperationTasksPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start gap-2 flex-wrap">
                       <p className={cn(
-                        'font-semibold text-slate-900',
+                        'font-semibold text-slate-900 dark:text-slate-100',
                         task.status === 'completed' && 'line-through text-slate-400'
                       )}>{task.title}</p>
                       <span className={`badge ${s.color}`}>{s.label}</span>
@@ -158,7 +159,7 @@ export function OperationTasksPage() {
                       )}
                     </div>
                     {task.description && (
-                      <p className="text-xs text-slate-500 mt-0.5">{task.description}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{task.description}</p>
                     )}
                     <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs text-slate-400">
                       <span className="capitalize">{task.category.replace('_',' ')}</span>
@@ -178,7 +179,7 @@ export function OperationTasksPage() {
                     <select
                       value={task.status}
                       onChange={e => updateStatus.mutate({ id: task.id, status: e.target.value as TaskStatus })}
-                      className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-700 cursor-pointer"
+                      className="text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer"
                       disabled={updateStatus.isPending}
                     >
                       {Object.entries(STATUS_CONFIG).map(([k, v]) => (
@@ -203,28 +204,28 @@ export function OperationTasksPage() {
       <Modal open={showAdd} onClose={() => { setShowAdd(false); reset() }} title="Add Task" size="md">
         <form onSubmit={handleSubmit(onAdd)} className="space-y-4">
           <div>
-            <label className="label">Task Title *</label>
-            <input {...register('title')} className={cn('input', errors.title && 'input-error')} placeholder="e.g. Set up registration desk" />
+            <label htmlFor={`${uid}-title`} className="label">Task Title *</label>
+            <input {...register('title')} id={`${uid}-title`} className={cn('input', errors.title && 'input-error')} placeholder="e.g. Set up registration desk" />
             {errors.title && <p className="error-msg">{errors.title.message}</p>}
           </div>
 
           <div>
-            <label className="label">Description (optional)</label>
-            <textarea {...register('description')} rows={2} className="input resize-none" />
+            <label htmlFor={`${uid}-description`} className="label">Description (optional)</label>
+            <textarea {...register('description')} id={`${uid}-description`} rows={2} className="input resize-none" />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Category *</label>
-              <select {...register('category')} className="input">
+              <label htmlFor={`${uid}-category`} className="label">Category *</label>
+              <select {...register('category')} id={`${uid}-category`} className="input">
                 {CATEGORIES.map(c => (
                   <option key={c} value={c}>{c.replace('_',' ').replace(/\b\w/g, l => l.toUpperCase())}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="label">Priority</label>
-              <select {...register('priority')} className="input">
+              <label htmlFor={`${uid}-priority`} className="label">Priority</label>
+              <select {...register('priority')} id={`${uid}-priority`} className="input">
                 {PRIORITIES.map(p => (
                   <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
                 ))}
@@ -234,8 +235,8 @@ export function OperationTasksPage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Assign To</label>
-              <select {...register('assigned_to_id')} className="input">
+              <label htmlFor={`${uid}-assignee`} className="label">Assign To</label>
+              <select {...register('assigned_to_id')} id={`${uid}-assignee`} className="input">
                 <option value="">Unassigned</option>
                 {staff.map(s => (
                   <option key={s.id} value={s.id}>{s.full_name}</option>
@@ -243,12 +244,12 @@ export function OperationTasksPage() {
               </select>
             </div>
             <div>
-              <label className="label">Deadline</label>
-              <input type="datetime-local" {...register('deadline')} className="input" />
+              <label htmlFor={`${uid}-deadline`} className="label">Deadline</label>
+              <input id={`${uid}-deadline`} type="datetime-local" {...register('deadline')} className="input" />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <button type="button" onClick={() => { setShowAdd(false); reset() }} className="btn btn-secondary">Cancel</button>
             <button type="submit" disabled={createTask.isPending} className="btn btn-primary px-6">
               {createTask.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Adding…</> : 'Add Task'}
