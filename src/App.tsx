@@ -188,10 +188,12 @@ export default function App() {
             <Route path="reports/program-history" element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ProgramHistoryPage /></RoleGuard>} />
             <Route path="settings"  element={<SettingsPage />} />
 
-            {/* Rail destinations shipping in later phases */}
+            {/* Rail destinations shipping in later phases. Phases 1-4 (Dashboard
+                Redesign, Dark Mode, Kanban Board, Global Search) are done;
+                these pick up the numbering from 5. */}
             <Route path="calendar" element={<PlaceholderPage title="Calendar" subtitle="Events, task deadlines and shifts on one calendar." phase="Phase 5" />} />
-            <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 4" />} />
-            <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 6" />} />
+            <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 6" />} />
+            <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 7" />} />
             <Route path="hrms"     element={<PlaceholderPage title="HRMS"     subtitle="Staff attendance, shifts and leave." phase="Phase 8" />} />
             <Route path="lms"      element={<PlaceholderPage title="LMS"      subtitle="Crew training, briefings and certifications." phase="Phase 9" />} />
             <Route path="masters"  element={<MastersPage />} />
