@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import {
   Home, Ticket, Calendar, MessageCircle, FileText, CheckSquare,
   Clock, GraduationCap, FileBarChart, Database, HelpCircle, Settings,
+  UserCheck,
 } from 'lucide-react'
 import { useUiStore } from '../../stores/uiStore'
 import { useAuthStore } from '../../stores/authStore'
@@ -25,16 +26,17 @@ interface NavItem {
 const REPORTS_ROLES: UserRole[] = ['super_admin', 'event_manager', 'office_staff', 'onsite_staff']
 
 const topNav: NavItem[] = [
-  { to: '/',         label: 'Home',     icon: Home,          roles: ALL_ROLES },
-  { to: '/events',   label: 'Events',   icon: Ticket,        roles: ALL_ROLES },
-  { to: '/calendar', label: 'Calendar', icon: Calendar,      roles: ALL_ROLES },
-  { to: '/inbox',    label: 'Inbox',    icon: MessageCircle, roles: ALL_ROLES },
-  { to: '/docs',     label: 'Docs',     icon: FileText,      roles: ALL_ROLES },
-  { to: '/tasks',    label: 'Tasks',    icon: CheckSquare,   roles: ALL_ROLES, badge: 'shortages' },
-  { to: '/hrms',     label: 'HRMS',     icon: Clock,         roles: ALL_ROLES },
-  { to: '/lms',      label: 'LMS',      icon: GraduationCap, roles: ALL_ROLES },
-  { to: '/reports',  label: 'Reports',  icon: FileBarChart,  roles: REPORTS_ROLES },
-  { to: '/masters',  label: 'Masters',  icon: Database,      roles: ADMIN_ROLES },
+  { to: '/',           label: 'Home',       icon: Home,          roles: ALL_ROLES },
+  { to: '/events',     label: 'Events',     icon: Ticket,        roles: ALL_ROLES },
+  { to: '/staff',      label: 'Staff',      icon: UserCheck,     roles: ADMIN_ROLES },
+  { to: '/calendar',   label: 'Calendar',   icon: Calendar,      roles: ALL_ROLES },
+  { to: '/inbox',      label: 'Inbox',      icon: MessageCircle, roles: ALL_ROLES },
+  { to: '/docs',       label: 'Docs',       icon: FileText,      roles: ALL_ROLES },
+  { to: '/tasks',      label: 'Tasks',      icon: CheckSquare,   roles: ALL_ROLES, badge: 'shortages' },
+  { to: '/hrms',       label: 'HRMS',       icon: Clock,         roles: ALL_ROLES },
+  { to: '/lms',        label: 'LMS',        icon: GraduationCap, roles: ALL_ROLES },
+  { to: '/reports',    label: 'Reports',    icon: FileBarChart,  roles: REPORTS_ROLES },
+  { to: '/masters',    label: 'Masters',    icon: Database,      roles: ADMIN_ROLES },
 ]
 
 const bottomNav: NavItem[] = [

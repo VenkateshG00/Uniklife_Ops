@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Search, ClipboardList, Boxes, Users, Store, Wallet, LayoutTemplate,
+  Search, ClipboardList, Boxes, Store, Wallet, LayoutTemplate,
   AlertTriangle, UserCheck, Warehouse, ListTodo, Zap, ExternalLink,
   Settings as SettingsIcon, type LucideIcon,
 } from 'lucide-react'
@@ -12,12 +12,12 @@ import { hasRole, ADMIN_ROLES, FIELD_ROLES, ALL_ROLES, type UserRole } from '../
 import { cn } from '../../lib/utils'
 
 /**
- * Payments and Reports use a bespoke set in App.tsx that is wider than
- * ADMIN_ROLES but excludes procurement_staff, so it cannot reuse a role group.
+ * Payments uses a bespoke set in App.tsx that is wider than ADMIN_ROLES but
+ * excludes procurement_staff, so it cannot reuse a role group.
  */
 const PAYMENTS_ROLES: UserRole[] = ['super_admin', 'event_manager', 'office_staff', 'onsite_staff']
 
-type GroupId = 'reference' | 'execution' | 'people' | 'workspace'
+type GroupId = 'reference' | 'execution' | 'workspace'
 
 interface ModuleEntry {
   id: string
@@ -44,11 +44,6 @@ const GROUPS: { id: GroupId; label: string; blurb: string }[] = [
     blurb: 'Day-to-day surfaces for running an event.',
   },
   {
-    id: 'people',
-    label: 'People',
-    blurb: 'Who is in the workspace and what they can do.',
-  },
-  {
     id: 'workspace',
     label: 'Workspace',
     blurb: 'Your profile, organisation and security.',
@@ -64,15 +59,15 @@ const MODULES: ModuleEntry[] = [
   // everyone may view; the page itself gates editing behind isAdmin().
   { id: 'task-templates', name: 'Task Templates',      description: 'Reusable task sets per programme.',         icon: ListTodo,       path: '/task-templates', group: 'reference', roles: ALL_ROLES },
 
-  // Event execution — the operational surfaces.
+  // Event execution — the operational surfaces. Staff moved to a direct
+  // sidebar rail item; Operations and Payments stay here since they're
+  // reached per-event (the Events table's "Open Operations" button) or
+  // checked periodically, not glanced at daily like Events/Tasks.
   { id: 'operations', name: 'Event Operations', description: 'Operation plans, checklists and readiness.', icon: ClipboardList,  path: '/operations', group: 'execution', roles: ALL_ROLES },
   { id: 'shortages',  name: 'Shortages',        description: 'Review and approve material requests.',      icon: AlertTriangle,  path: '/shortages',  group: 'execution', roles: FIELD_ROLES },
   { id: 'attendees',  name: 'Attendees',        description: 'Registrations and QR check-in.',             icon: UserCheck,      path: '/attendees',  group: 'execution', roles: ALL_ROLES },
   { id: 'payments',   name: 'Payments',         description: 'Collected payments and expenses.',           icon: Wallet,         path: '/payments',   group: 'execution', roles: PAYMENTS_ROLES },
   { id: 'office',     name: 'Office Prep',      description: 'Packing, dispatch and on-site verification.', icon: Warehouse,     path: '/office',     group: 'execution', roles: FIELD_ROLES },
-
-  // People.
-  { id: 'staff', name: 'Staff', description: 'Team directory, roles and invites.', icon: Users, path: '/staff', group: 'people', roles: ADMIN_ROLES },
 
   // Workspace.
   { id: 'settings', name: 'Settings', description: 'Profile, organisation and security.', icon: SettingsIcon, path: '/settings', group: 'workspace', roles: ALL_ROLES },
