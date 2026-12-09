@@ -8,14 +8,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in environment variables.')
 }
 
-// In dev, talk to Supabase through the Vite proxy (see vite.config.ts) so the
-// request is same-origin. Embedded browsers such as VS Code's Simple Browser
-// block the direct cross-origin call to *.supabase.co ("Failed to fetch").
-// Production builds always hit Supabase directly.
-const effectiveUrl =
-  import.meta.env.DEV && typeof window !== 'undefined'
-    ? `${window.location.origin}/sb`
-    : supabaseUrl
+// Talk to Supabase through a same-origin proxy — the Vite dev proxy locally
+// (see vite.config.ts) and a Cloudflare Pages Function in production
+// (functions/sb/[[path]].ts) — so the request is always same-origin.
+// Embedded browsers such as VS Code's Simple Browser sandbox pages and block
+// the direct cross-origin call to *.supabase.co ("Failed to fetch").
+const effectiveUrl = typeof window !== 'undefined' ? `${window.location.origin}/sb` : supabaseUrl
 
 export const supabase = createClient<Database>(effectiveUrl, supabaseAnonKey, {
   auth: {
