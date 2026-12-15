@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../../test/renderWithProviders'
@@ -10,6 +10,13 @@ import { TaskBoard } from '../TaskBoard'
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   vi.setSystemTime(new Date('2026-06-15T09:00:00.000Z'))
+})
+
+// Without this, a fake-timer-scheduled callback (e.g. a React Query staleTime
+// timer) can fire after this file's jsdom environment is torn down, throwing
+// "window is not defined" during an unrelated later test file.
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('TaskDetailPanel', () => {
