@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../../test/renderWithProviders'
-import { mockSupabaseResponse, resetSupabaseMock, TEST_ORG_ID } from '../../../test/mocks'
+import { mockSupabaseResponse, resetSupabaseMock, TEST_ORG_ID, TEST_USER_ID } from '../../../test/mocks'
 
 import { CalendarPage } from '../CalendarPage'
 
@@ -106,5 +106,80 @@ describe('CalendarPage', () => {
     expect(multiDayEvent.style.backgroundColor).not.toBe('')
     expect(multiDayEvent.style.color).toBe('rgb(255, 255, 255)')
     expect(singleDayEvent.style.backgroundColor).toBe('')
+  })
+
+  it('only shows tasks assigned to the signed-in user, not every task in the org', async () => {
+    const todayIso = new Date().toISOString()
+    mockSupabaseResponse('event_tasks', [
+      {
+        id: 'task-mine',
+        organization_id: TEST_ORG_ID,
+        title: 'My Task',
+        category: 'General',
+        status: 'pending',
+        priority: 'medium',
+        assigned_to_id: TEST_USER_ID,
+        deadline: todayIso,
+        created_by: TEST_USER_ID,
+        created_at: todayIso,
+        updated_at: todayIso,
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+      {
+        id: 'task-someone-else',
+        organization_id: TEST_ORG_ID,
+        title: 'Someone Elses Task',
+        category: 'General',
+        status: 'pending',
+        priority: 'medium',
+        assigned_to_id: 'a-different-user-id',
+        deadline: todayIso,
+        created_by: TEST_USER_ID,
+        created_at: todayIso,
+        updated_at: todayIso,
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+    ])
+
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+
+    expect(await screen.findByText('My Task')).toBeInTheDocument()
+    expect(screen.queryByText('Someone Elses Task')).not.toBeInTheDocument()
+    // The layer count in the side panel reflects the same filtering.
+    expect(await screen.findByText('My tasks')).toBeInTheDocument()
+  })
+
+  it('opens a task in the quick-view drawer on click, instead of navigating away', async () => {
+    const todayIso = new Date().toISOString()
+    mockSupabaseResponse('event_tasks', [
+      {
+        id: 'task-1',
+        organization_id: TEST_ORG_ID,
+        title: 'Quick View Task',
+        category: 'General',
+        status: 'pending',
+        priority: 'medium',
+        assigned_to_id: TEST_USER_ID,
+        deadline: todayIso,
+        created_by: TEST_USER_ID,
+        created_at: todayIso,
+        updated_at: todayIso,
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+    ])
+    const user = userEvent.setup()
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+
+    await user.click(await screen.findByText('Quick View Task'))
+    expect(await screen.findByRole('button', { name: /close task details/i })).toBeInTheDocument()
+  })
+
+  it('shows a real "Synced ... ago" footer once data has loaded', async () => {
+    mockSupabaseResponse('events', [])
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+    expect(await screen.findByText(/synced .* ago/i)).toBeInTheDocument()
   })
 })

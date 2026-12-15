@@ -2,7 +2,7 @@ import { cloneElement, useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Calendar as RBCalendar, dateFnsLocalizer, Views,
-  type EventProps, type ToolbarProps, type DateCellWrapperProps,
+  type EventProps, type ToolbarProps, type DateCellWrapperProps, type SlotInfo,
 } from 'react-big-calendar'
 import withDragAndDropImport, { type EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
@@ -16,7 +16,7 @@ const withDragAndDrop = (
   (withDragAndDropImport as unknown as { default?: typeof withDragAndDropImport }).default
   ?? withDragAndDropImport
 )
-import { format, parse, startOfWeek, getDay, isSameDay } from 'date-fns'
+import { format, parse, startOfWeek, getDay, isSameDay, formatDistanceToNow } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import { Loader2, CalendarDays, Plus } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -28,8 +28,10 @@ import './calendar-overrides.css'
 import { Header } from '../../components/layout/Header'
 import { cn } from '../../lib/utils'
 import { TaskComposer } from '../../components/tasks/composer/TaskComposer'
+import { TaskDetailPanel } from '../../components/tasks/TaskDetailPanel'
 import { useEvents, useOperationPlans, useUpdateEvent } from '../../hooks/useEvents'
 import { useTasksByOrg } from '../../hooks/useTasks'
+import { useAuthStore } from '../../stores/authStore'
 import { eventsToCalendarItems, tasksToCalendarItems, type CalendarItem } from './calendarAdapters'
 import { CalendarSidePanel, type CalendarLayer } from './CalendarSidePanel'
 import { CalendarToolbar } from './CalendarToolbar'
@@ -120,9 +122,12 @@ const DnDCalendar = withDragAndDrop<CalendarItem>(RBCalendar)
 
 export function CalendarPage() {
   const navigate = useNavigate()
-  const { data: events = [], isLoading: eventsLoading } = useEvents()
+  const currentUserId = useAuthStore(s => s.profile?.id)
+  const eventsQuery = useEvents()
+  const { data: events = [], isLoading: eventsLoading } = eventsQuery
   const { data: plans = [] } = useOperationPlans()
-  const { data: tasks = [], isLoading: tasksLoading } = useTasksByOrg()
+  const tasksQuery = useTasksByOrg()
+  const { data: tasks = [], isLoading: tasksLoading } = tasksQuery
   const updateEvent = useUpdateEvent()
 
   const [view, setView] = useState<(typeof Views)[keyof typeof Views]>(Views.MONTH)
@@ -140,6 +145,11 @@ export function CalendarPage() {
   // pre-seeded with that date; cleared on close so the blank "+ Create task"
   // button in the side panel still opens with no date assumed.
   const [taskSeedDate, setTaskSeedDate] = useState<Date | null>(null)
+  // Set when a task item on the grid is clicked, to open it in the existing
+  // quick-view/edit drawer instead of navigating away. Events still navigate
+  // — there's no equivalent lightweight quick-view for them, and building
+  // one is a bigger, separate piece of work.
+  const [viewTaskId, setViewTaskId] = useState<string | null>(null)
 
   const isLoading = eventsLoading || tasksLoading
 
@@ -156,14 +166,17 @@ export function CalendarPage() {
     // `operation_plan_id` for project tasks); cast to `EventTask[]` as the
     // rest of the Tasks module already does (see TaskInsightsPage's
     // `TaskRow[]` cast) rather than widening the adapter's contract.
-    const taskItems = tasksToCalendarItems(tasks as EventTask[])
+    // Scoped to the signed-in user's own assigned tasks — matching the
+    // reference app's "My tasks" semantics, not every task in the org.
+    const myTasks = (tasks as EventTask[]).filter(t => t.assigned_to_id === currentUserId)
+    const taskItems = tasksToCalendarItems(myTasks)
     const merged = [...eventItems, ...taskItems]
     if (overrides.size === 0) return merged
     return merged.map(item => {
       const override = overrides.get(item.id)
       return override ? { ...item, start: override.start, end: override.end } : item
     })
-  }, [events, tasks, plans, overrides])
+  }, [events, tasks, plans, overrides, currentUserId])
 
   // Layer toggles + search filter the items fed into the grid, but the
   // side panel's layer counts stay against the full merged `items` list
@@ -184,10 +197,20 @@ export function CalendarPage() {
     const taskCount = items.filter(item => item.type === 'task').length
     return [
       { id: 'events', label: 'Events', color: chartSeries[0], count: eventCount, checked: showEvents },
-      { id: 'tasks', label: 'Task deadlines', color: chartSeries[1], count: taskCount, checked: showTasks },
+      { id: 'tasks', label: 'My tasks', color: chartSeries[1], count: taskCount, checked: showTasks },
       ...COMING_SOON_LAYERS,
     ]
   }, [items, showEvents, showTasks])
+
+  // Real last-fetched time from React Query's own cache metadata — not a
+  // fake "synced" indicator, since this page has no separate sync step
+  // (it reads live from Supabase via React Query; a query's `dataUpdatedAt`
+  // is exactly when that last happened).
+  const lastSyncedLabel = useMemo(() => {
+    const updatedAt = Math.max(eventsQuery.dataUpdatedAt, tasksQuery.dataUpdatedAt)
+    if (!updatedAt) return undefined
+    return `Synced ${formatDistanceToNow(updatedAt, { addSuffix: true })}`
+  }, [eventsQuery.dataUpdatedAt, tasksQuery.dataUpdatedAt])
 
   const handleToggleLayer = useCallback((id: string) => {
     if (id === 'events') setShowEvents(v => !v)
@@ -224,8 +247,30 @@ export function CalendarPage() {
   }), [Toolbar, DateCell])
 
   const handleSelectEvent = useCallback((item: CalendarItem) => {
+    if (item.type === 'task') {
+      setViewTaskId(item.id)
+      return
+    }
     navigate(item.path)
   }, [navigate])
+
+  // Fires on an empty-slot click/drag in any view. In month view this is a
+  // fallback for clicking a day outside the dedicated "+" button's corner;
+  // in week/day view (which the dateCellWrapper "+" button doesn't reach —
+  // react-big-calendar uses a different time-grid cell structure there)
+  // it's the only way to quick-add. A whole-day selection (month view) has
+  // no meaningful time component, so it gets the same 9am default as the
+  // "+" button; a specific time-grid slot (week/day view) keeps the exact
+  // time the user selected.
+  const handleSelectSlot = useCallback((slotInfo: SlotInfo) => {
+    const isWholeDaySelection = slotInfo.end.getTime() - slotInfo.start.getTime() >= 24 * 60 * 60 * 1000
+    if (isWholeDaySelection) {
+      handleAddTaskForDate(slotInfo.start)
+    } else {
+      setTaskSeedDate(slotInfo.start)
+      setAddTaskOpen(true)
+    }
+  }, [handleAddTaskForDate])
 
   const persistMove = useCallback((item: CalendarItem, start: Date, end: Date) => {
     if (item.type !== 'event') return
@@ -292,6 +337,7 @@ export function CalendarPage() {
             onCreateTask={() => { setTaskSeedDate(null); setAddTaskOpen(true) }}
             layers={layers}
             onToggleLayer={handleToggleLayer}
+            lastSyncedLabel={lastSyncedLabel}
           />
 
           <div className="card p-3 md:p-4 flex-1 min-w-0">
@@ -329,6 +375,8 @@ export function CalendarPage() {
                   resizableAccessor={resizableAccessor}
                   eventPropGetter={eventPropGetter}
                   components={calendarComponents}
+                  selectable
+                  onSelectSlot={handleSelectSlot}
                   popup
                 />
               </div>
@@ -342,6 +390,8 @@ export function CalendarPage() {
         onClose={() => setAddTaskOpen(false)}
         initialDraft={taskSeedDate ? { deadline: taskSeedDate.toISOString() } : undefined}
       />
+
+      <TaskDetailPanel taskId={viewTaskId} onClose={() => setViewTaskId(null)} />
     </>
   )
 }
