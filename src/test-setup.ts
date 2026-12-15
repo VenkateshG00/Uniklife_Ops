@@ -49,6 +49,15 @@ if (!window.matchMedia) {
   })) as unknown as typeof window.matchMedia
 }
 
+/**
+ * jsdom has no layout engine, so it never implements this. react-big-calendar
+ * calls it from a document-level mousedown listener it attaches itself
+ * (outside React's synthetic event system, so a handler's own
+ * `stopPropagation` can't prevent it) on any click inside the month grid —
+ * harmless in a real browser, but an uncaught TypeError here without a stub.
+ */
+document.elementFromPoint ??= () => null
+
 // jsdom has no layout engine, so Recharts' ResponsiveContainer measures 0×0
 // and renders nothing. Give it a size so charts actually mount.
 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, value: 800 })

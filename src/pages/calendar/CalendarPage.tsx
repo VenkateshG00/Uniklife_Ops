@@ -1,6 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { cloneElement, useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Calendar as RBCalendar, dateFnsLocalizer, Views, type EventProps, type ToolbarProps } from 'react-big-calendar'
+import {
+  Calendar as RBCalendar, dateFnsLocalizer, Views,
+  type EventProps, type ToolbarProps, type DateCellWrapperProps,
+} from 'react-big-calendar'
 import withDragAndDropImport, { type EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
 // Vite's dev-time CJS->ESM interop double-wraps this specific subpath import
@@ -15,7 +18,7 @@ const withDragAndDrop = (
 )
 import { format, parse, startOfWeek, getDay } from 'date-fns'
 import { enUS } from 'date-fns/locale'
-import { Loader2, CalendarDays } from 'lucide-react'
+import { Loader2, CalendarDays, Plus } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import 'react-big-calendar/lib/css/react-big-calendar.css'
@@ -60,6 +63,36 @@ function CalendarEventChip({ event, title }: EventProps<CalendarItem>) {
   )
 }
 
+/**
+ * Month-view day cell wrapper adding a hover/focus-revealed "+" button in the
+ * corner, matching the reference app's per-day quick-add. Only applies in
+ * month view — react-big-calendar uses separate wrappers for week/day's
+ * time-grid cells, which this does not touch.
+ *
+ * `children` here is the library's own single `<div class="rbc-day-bg" ...>`
+ * for this cell (a flex item inside `.rbc-row-bg`, sized/positioned by the
+ * library) — it is cloned rather than wrapped in another element, so the
+ * button nests inside the real sized cell instead of disturbing its flex
+ * layout with an extra wrapper div.
+ */
+function CalendarDateCell({ value, children, onAddTask }: DateCellWrapperProps & { onAddTask: (date: Date) => void }) {
+  return cloneElement(
+    children,
+    { className: `${children.props.className ?? ''} group relative` },
+    <button
+      key="add-task"
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onAddTask(value) }}
+      aria-label={`Add task for ${format(value, 'MMMM d, yyyy')}`}
+      className="absolute top-1 right-1 z-10 h-5 w-5 rounded-full flex items-center justify-center
+        bg-brand-600 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100
+        hover:bg-brand-700 transition-opacity"
+    >
+      <Plus className="h-3 w-3" aria-hidden="true" />
+    </button>
+  )
+}
+
 const localizer = dateFnsLocalizer({
   format,
   parse,
@@ -91,6 +124,10 @@ export function CalendarPage() {
   const [showEvents, setShowEvents] = useState(true)
   const [showTasks, setShowTasks] = useState(true)
   const [addTaskOpen, setAddTaskOpen] = useState(false)
+  // Set when a day cell's "+" button is clicked, so the composer opens
+  // pre-seeded with that date; cleared on close so the blank "+ Create task"
+  // button in the side panel still opens with no date assumed.
+  const [taskSeedDate, setTaskSeedDate] = useState<Date | null>(null)
 
   const isLoading = eventsLoading || tasksLoading
 
@@ -154,10 +191,25 @@ export function CalendarPage() {
     <CalendarToolbar {...toolbarProps} searchValue={search} onSearchChange={setSearch} />
   ), [search])
 
+  const handleAddTaskForDate = useCallback((d: Date) => {
+    // 9am local on the clicked day — a literal midnight deadline reads as
+    // "end of the previous day" to anyone skimming a due-time, which is
+    // more confusing than a plain date-only field would be worth adding now.
+    const seeded = new Date(d)
+    seeded.setHours(9, 0, 0, 0)
+    setTaskSeedDate(seeded)
+    setAddTaskOpen(true)
+  }, [])
+
+  const DateCell = useCallback((cellProps: DateCellWrapperProps) => (
+    <CalendarDateCell {...cellProps} onAddTask={handleAddTaskForDate} />
+  ), [handleAddTaskForDate])
+
   const calendarComponents = useMemo(() => ({
     toolbar: Toolbar,
     event: CalendarEventChip,
-  }), [Toolbar])
+    dateCellWrapper: DateCell,
+  }), [Toolbar, DateCell])
 
   const handleSelectEvent = useCallback((item: CalendarItem) => {
     navigate(item.path)
@@ -218,7 +270,7 @@ export function CalendarPage() {
           <CalendarSidePanel
             activeDate={date}
             onNavigate={setDate}
-            onCreateTask={() => setAddTaskOpen(true)}
+            onCreateTask={() => { setTaskSeedDate(null); setAddTaskOpen(true) }}
             layers={layers}
             onToggleLayer={handleToggleLayer}
           />
@@ -231,14 +283,13 @@ export function CalendarPage() {
             )}
 
             {!isLoading && items.length === 0 && (
-              <div className="py-20 text-center text-slate-400">
-                <CalendarDays className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="font-semibold text-slate-600 dark:text-slate-400">Nothing scheduled</p>
-                <p className="text-sm mt-1">Events and task deadlines will appear here once created.</p>
-              </div>
+              <p className="flex items-center gap-2 text-sm text-slate-400 mb-3">
+                <CalendarDays className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Nothing scheduled yet — hover a day below to add a task, or use "+ Create task".
+              </p>
             )}
 
-            {!isLoading && items.length > 0 && (
+            {!isLoading && (
               <div className="uniklife-calendar" style={{ height: '75vh' }}>
                 <DnDCalendar
                   localizer={localizer}
@@ -267,7 +318,11 @@ export function CalendarPage() {
         </div>
       </main>
 
-      <TaskComposer open={addTaskOpen} onClose={() => setAddTaskOpen(false)} />
+      <TaskComposer
+        open={addTaskOpen}
+        onClose={() => setAddTaskOpen(false)}
+        initialDraft={taskSeedDate ? { deadline: taskSeedDate.toISOString() } : undefined}
+      />
     </>
   )
 }

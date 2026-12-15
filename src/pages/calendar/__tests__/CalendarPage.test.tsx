@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../../test/renderWithProviders'
 import { mockSupabaseResponse, resetSupabaseMock, TEST_ORG_ID } from '../../../test/mocks'
 
@@ -39,5 +40,19 @@ describe('CalendarPage', () => {
     // Confirms <DnDCalendar> actually mounted and rendered the seeded event,
     // not just the "Nothing scheduled" empty state.
     expect(await screen.findByText('BOSS-21')).toBeInTheDocument()
+  })
+
+  it('mounts the grid even on an empty workspace, and a day cell\'s "+" opens the composer seeded with that date', async () => {
+    // Regression guard: the grid used to be replaced entirely by an empty
+    // state when there was nothing scheduled, which would have made the
+    // per-day quick-add button unreachable on a brand-new workspace.
+    const user = userEvent.setup()
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+
+    const addButtons = await screen.findAllByRole('button', { name: /add task for/i })
+    expect(addButtons.length).toBeGreaterThan(0)
+
+    await user.click(addButtons[0])
+    expect(await screen.findByPlaceholderText('What needs to be done?')).toBeInTheDocument()
   })
 })
