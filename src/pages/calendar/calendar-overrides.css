@@ -108,6 +108,42 @@
   color: var(--rbc-text-dark);
 }
 
+/*
+ * Month view stacks two absolutely-positioned siblings per row: `.rbc-row-bg`
+ * (the day-cell backgrounds, z-index auto — this is where the per-day "+"
+ * quick-add button from CalendarDateCell lives) underneath `.rbc-row-content`
+ * (events, z-index 4). `.rbc-row-content` and its `.rbc-row` wrapper are both
+ * full row width, but the library already renders one `.rbc-row-segment` per
+ * day column inside them — even an empty gap day in a week that has other
+ * events gets its own segment, sized to exactly that day's column (verified
+ * against node_modules/react-big-calendar/lib/EventRow.js: every gap calls
+ * `renderSpan` with no content, not just occupied slots).
+ *
+ * Without a rule here, `.rbc-row-content`'s pointer-events apply down through
+ * every segment by default, so a day with zero events in a week that has
+ * *other* events still has a segment sitting on top of its "+" button,
+ * intercepting hover/click before it reaches the day-cell background
+ * underneath — this is why the button could work on a wholly empty month
+ * (no segments render anywhere) but not once the workspace had real events.
+ *
+ * A gap (empty) segment is just `.rbc-row-segment` wrapping a single space
+ * character, not an `.rbc-event` — confirmed against
+ * node_modules/react-big-calendar/lib/EventRowMixin.js's `renderSpan`, whose
+ * default `content` argument is `' '`. So the fix blocks pointer-events at
+ * the row level and re-enables it only on `.rbc-event` and `.rbc-show-more`
+ * specifically (not the segment wrapper, which would re-block empty gaps
+ * identically to the original bug) — real events and the "N more" link stay
+ * fully interactive, and a gap segment's own hover/click passes through to
+ * the day-cell background underneath.
+ */
+.uniklife-calendar .rbc-row-content {
+  pointer-events: none;
+}
+.uniklife-calendar .rbc-event,
+.uniklife-calendar .rbc-show-more {
+  pointer-events: auto;
+}
+
 .uniklife-calendar .rbc-event {
   /* Phase 5 redesign: events render as a dot + label chip (CalendarEventChip)
      rather than a solid color block, so the library's default blue fill is
