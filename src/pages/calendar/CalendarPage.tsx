@@ -16,7 +16,7 @@ const withDragAndDrop = (
   (withDragAndDropImport as unknown as { default?: typeof withDragAndDropImport }).default
   ?? withDragAndDropImport
 )
-import { format, parse, startOfWeek, getDay } from 'date-fns'
+import { format, parse, startOfWeek, getDay, isSameDay } from 'date-fns'
 import { enUS } from 'date-fns/locale'
 import { Loader2, CalendarDays, Plus } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -26,6 +26,7 @@ import 'react-big-calendar/lib/addons/dragAndDrop/styles.css'
 import './calendar-overrides.css'
 
 import { Header } from '../../components/layout/Header'
+import { cn } from '../../lib/utils'
 import { TaskComposer } from '../../components/tasks/composer/TaskComposer'
 import { useEvents, useOperationPlans, useUpdateEvent } from '../../hooks/useEvents'
 import { useTasksByOrg } from '../../hooks/useTasks'
@@ -48,17 +49,28 @@ const COMING_SOON_LAYERS: CalendarLayer[] = [
   { id: 'work-anniversaries', label: 'Work anniversaries', color: neutral[400], count: 0, checked: false, comingSoon: true },
 ]
 
+/** A multi-day span reads as one continuous bar in month view (react-big-
+ * calendar's own rendering), which looked like a layout glitch without a
+ * visual cue that it's intentional — so these get a solid highlight fill
+ * instead of the plain neutral chip, via `eventPropGetter` below. */
+function spansMultipleDays(item: CalendarItem) {
+  return !isSameDay(item.start, item.end)
+}
+
 /** Minimal "dot + label" event chip (Phase 5 redesign) — replaces the
  * previous solid-color block style via `components={{ event: ... }}`. */
 function CalendarEventChip({ event, title }: EventProps<CalendarItem>) {
+  const highlighted = spansMultipleDays(event)
   return (
     <div className="flex items-center gap-1.5 min-w-0">
-      <span
-        className="h-1.5 w-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: event.color }}
-        aria-hidden="true"
-      />
-      <span className="truncate">{title}</span>
+      {!highlighted && (
+        <span
+          className="h-1.5 w-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: event.color }}
+          aria-hidden="true"
+        />
+      )}
+      <span className={cn('truncate', highlighted && 'font-semibold')}>{title}</span>
     </div>
   )
 }
@@ -251,11 +263,18 @@ export function CalendarPage() {
   const draggableAccessor = useCallback((item: CalendarItem) => item.type === 'event', [])
   const resizableAccessor = useCallback((item: CalendarItem) => item.type === 'event', [])
 
-  // The solid-color block fill moved to CalendarEventChip's dot — this just
-  // keeps the dim-when-completed cue for tasks.
+  // Inline styles here override calendar-overrides.css's neutral `.rbc-event`
+  // background (plain stylesheet rules lose to inline style by default, no
+  // `!important` needed) — used to solid-fill multi-day spans with their
+  // category color instead of the plain dot + neutral chip single-day
+  // events get, so a continuous multi-day bar reads as a deliberate
+  // highlight rather than a layout glitch.
   const eventPropGetter = useCallback((item: CalendarItem) => ({
     style: {
       opacity: item.type === 'task' && item.status === 'completed' ? 0.55 : 1,
+      ...(spansMultipleDays(item)
+        ? { backgroundColor: item.color, color: '#ffffff' }
+        : {}),
     },
   }), [])
 
