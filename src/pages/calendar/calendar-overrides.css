@@ -222,4 +222,35 @@
 
 .uniklife-calendar .rbc-current-time-indicator {
   background-color: #ef4444; /* status.danger */
+  height: 2px;
+}
+
+/* The library renders the current-time line with no marker — the reference
+   design has a small dot at its leading edge, added here since the line
+   element is already absolutely positioned (no extra wrapper needed). */
+.uniklife-calendar .rbc-current-time-indicator::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #ef4444;
+}
+
+/* Week/day view's column headers switch to the two-line weekday + circled
+   date treatment (CalendarColumnHeader) in CalendarPage.tsx, so the default
+   header cell's own padding/line-height (sized for a single text line) is
+   relaxed here to fit it without clipping. */
+.uniklife-calendar .rbc-time-header-content .rbc-header {
+  padding: 0.25rem 0.25rem 0.5rem;
+}
+
+.uniklife-calendar .rbc-time-header-gutter {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.375rem;
 }

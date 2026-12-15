@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { format, startOfWeek, endOfWeek } from 'date-fns'
 import type { ToolbarProps } from 'react-big-calendar'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 
@@ -28,6 +28,33 @@ const VIEW_PILLS: { key: 'day' | 'week' | 'month'; label: string }[] = [
   { key: 'month', label: 'Month' },
 ]
 
+/** Day/Week/Month each read the active date differently in the reference
+ * design (a single full date, a week range, or just the month) — the
+ * library's own `label` prop stays fixed to whatever `view` was active when
+ * navigation last fired, so the title is computed here from `date`/`view`
+ * directly instead. */
+function formatToolbarTitle(date: Date, view: string) {
+  if (view === 'day') return format(date, 'EEEE, MMMM d, yyyy')
+  if (view === 'week') {
+    const start = startOfWeek(date)
+    const end = endOfWeek(date)
+    if (start.getFullYear() !== end.getFullYear()) {
+      return `${format(start, 'MMM d, yyyy')} – ${format(end, 'MMM d, yyyy')}`
+    }
+    if (start.getMonth() !== end.getMonth()) {
+      return `${format(start, 'MMM d')} – ${format(end, 'MMM d, yyyy')}`
+    }
+    return `${format(start, 'MMMM d')} – ${format(end, 'd, yyyy')}`
+  }
+  return format(date, 'MMMM yyyy')
+}
+
+function toolbarSubtitle(view: string) {
+  return view === 'month'
+    ? 'Events and task deadlines in one place.'
+    : 'Events and tasks assigned to you.'
+}
+
 export function CalendarToolbar({ date, view, onNavigate, onView, searchValue, onSearchChange }: CalendarToolbarProps) {
   return (
     <div className="flex flex-col gap-4 pb-4 md:flex-row md:items-start md:justify-between">
@@ -56,10 +83,10 @@ export function CalendarToolbar({ date, view, onNavigate, onView, searchValue, o
 
         <div className="min-w-0">
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
-            {format(date, 'MMMM yyyy')}
+            {formatToolbarTitle(date, view)}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Events and task deadlines in one place.
+            {toolbarSubtitle(view)}
           </p>
         </div>
       </div>

@@ -2,7 +2,7 @@ import { cloneElement, useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Calendar as RBCalendar, dateFnsLocalizer, Views,
-  type EventProps, type ToolbarProps, type DateCellWrapperProps, type SlotInfo,
+  type EventProps, type ToolbarProps, type DateCellWrapperProps, type SlotInfo, type HeaderProps,
 } from 'react-big-calendar'
 import withDragAndDropImport, { type EventInteractionArgs } from 'react-big-calendar/lib/addons/dragAndDrop'
 
@@ -107,6 +107,40 @@ function CalendarDateCell({ value, children, onAddTask }: DateCellWrapperProps &
   )
 }
 
+/** Week/day view column header — weekday abbreviation over a date number,
+ * circled in brand color for today, matching the reference design. Month
+ * view's header only ever carries a weekday label (Month.js passes an
+ * arbitrary row date just for `weekdayFormat`, not a real per-column date),
+ * so this is only ever wired in for week/day via the `view` check below. */
+function CalendarColumnHeader({ date }: HeaderProps) {
+  const today = isSameDay(date, new Date())
+  return (
+    <div className="flex flex-col items-center gap-1 py-1" role="columnheader" aria-sort="none">
+      <span className="text-[11px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
+        {format(date, 'EEE').toUpperCase()}
+      </span>
+      <span
+        className={cn(
+          'flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold',
+          today ? 'bg-brand-600 text-white' : 'text-slate-900 dark:text-slate-100'
+        )}
+      >
+        {format(date, 'd')}
+      </span>
+    </div>
+  )
+}
+
+/** Fills the otherwise-empty corner cell above the time gutter in week/day
+ * view, where the reference design labels the all-day row. */
+function AllDayGutterHeader() {
+  return (
+    <span className="text-[10px] font-semibold tracking-wide text-slate-400 dark:text-slate-500">
+      ALL DAY
+    </span>
+  )
+}
+
 const localizer = dateFnsLocalizer({
   format,
   parse,
@@ -114,6 +148,13 @@ const localizer = dateFnsLocalizer({
   getDay,
   locales,
 })
+
+// Compact "4 AM" hour labels on the week/day time gutter, matching the
+// reference design — the localizer's own default (`timeGutterFormat`) reads
+// "4:00 AM", which is noisier at the gutter's narrow width.
+const calendarFormats = {
+  timeGutterFormat: (date: Date) => format(date, 'h a'),
+}
 
 // withDragAndDrop augments the base Calendar with onEventDrop/onEventResize
 // and a `draggableAccessor` gate. Parameterized with CalendarItem so every
@@ -240,11 +281,22 @@ export function CalendarPage() {
     <CalendarDateCell {...cellProps} onAddTask={handleAddTaskForDate} />
   ), [handleAddTaskForDate])
 
+  // Month view's header only ever carries a weekday label (see
+  // CalendarColumnHeader's comment), so it keeps the library's own plain
+  // span there and only gets the circled-date treatment in week/day.
+  const HeaderCell = useCallback((headerProps: HeaderProps) => (
+    view === Views.MONTH
+      ? <span role="columnheader" aria-sort="none">{headerProps.label}</span>
+      : <CalendarColumnHeader {...headerProps} />
+  ), [view])
+
   const calendarComponents = useMemo(() => ({
     toolbar: Toolbar,
     event: CalendarEventChip,
     dateCellWrapper: DateCell,
-  }), [Toolbar, DateCell])
+    header: HeaderCell,
+    timeGutterHeader: AllDayGutterHeader,
+  }), [Toolbar, DateCell, HeaderCell])
 
   const handleSelectEvent = useCallback((item: CalendarItem) => {
     if (item.type === 'task') {
@@ -375,6 +427,7 @@ export function CalendarPage() {
                   resizableAccessor={resizableAccessor}
                   eventPropGetter={eventPropGetter}
                   components={calendarComponents}
+                  formats={calendarFormats}
                   selectable
                   onSelectSlot={handleSelectSlot}
                   popup

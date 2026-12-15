@@ -182,4 +182,24 @@ describe('CalendarPage', () => {
     renderWithProviders(<CalendarPage />, { route: '/calendar' })
     expect(await screen.findByText(/synced .* ago/i)).toBeInTheDocument()
   })
+
+  it('switches to Day/Week view with the full-date title and an "ALL DAY" gutter label', async () => {
+    mockSupabaseResponse('events', [])
+    const user = userEvent.setup()
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+
+    await user.click(await screen.findByRole('button', { name: 'Week' }))
+    // Week view's time grid renders the all-day-row gutter label
+    // (AllDayGutterHeader) — only present once the time grid (not month
+    // view's plain date-cell grid) has actually mounted.
+    expect(await screen.findByText('ALL DAY')).toBeInTheDocument()
+    // A weekday/date circle per column (CalendarColumnHeader) confirms the
+    // custom header component replaced the plain month-view weekday label.
+    expect(screen.getAllByText(/^(SUN|MON|TUE|WED|THU|FRI|SAT)$/).length).toBe(7)
+
+    await user.click(await screen.findByRole('button', { name: 'Day' }))
+    // Day view's title is a full date, not the month-only title month view
+    // uses — e.g. "Tuesday, December 15, 2026" rather than "December 2026".
+    expect(await screen.findByText(/^\w+day, \w+ \d{1,2}, \d{4}$/)).toBeInTheDocument()
+  })
 })
