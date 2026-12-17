@@ -5115,6 +5115,10 @@ export type Database = {
           }
       get_auth_org_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_auth_role: { Args: Record<PropertyKey, never>; Returns: string }
+      is_open_job_opening: {
+        Args: { p_opening_id: string; p_organization_id: string }
+        Returns: boolean
+      }
       log_event_activity: {
         Args: {
           p_action: string

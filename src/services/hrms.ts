@@ -386,6 +386,17 @@ export const publicRecruitmentService = {
   /** `resumePath` is the storage object path (not a public URL) uploaded
    * separately to the `resumes` bucket by the caller — see
    * uploadResume below. */
+  /**
+   * Deliberately doesn't `.select()` the inserted row back: PostgREST's
+   * `return=representation` (what `.select()` triggers) wraps the INSERT
+   * in an outer SELECT that is itself subject to the table's SELECT RLS —
+   * and anon correctly has no SELECT visibility into `candidates` (that's
+   * admin-only data). Verified live (curl against the real REST endpoint)
+   * that the identical insert succeeds with `return=minimal` and fails
+   * with `return=representation`, for exactly that reason. The apply form
+   * only needs to know whether the submission succeeded, not read back
+   * the row it can't see anyway.
+   */
   async submitApplication(payload: {
     organization_id: string
     opening_id: string
@@ -394,13 +405,10 @@ export const publicRecruitmentService = {
     phone?: string
     resume_url?: string
   }) {
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('candidates')
       .insert({ ...payload, source: 'public', created_by: null, stage: 'applied' })
-      .select()
-      .single()
     if (error) throw error
-    return data as Candidate
   },
 
   async uploadResume(openingId: string, file: File) {
