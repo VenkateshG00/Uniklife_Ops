@@ -2,7 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
   orgHolidaysService, leaveRequestsService, shiftsService,
-  attendanceService, salaryService, payrollService, recruitmentService, performanceReviewsService,
+  attendanceService, salaryService, payrollService, payrollSettingsService, taxSlabsService,
+  recruitmentService, performanceReviewsService,
 } from '../services/hrms'
 import { useAuthStore } from '../stores/authStore'
 import type { OrgHoliday, CandidateStage, PerformanceReview } from '../types'
@@ -228,7 +229,7 @@ export function useRunPayroll() {
   const orgId = useAuthStore(s => s.profile?.organization_id)
   const userId = useAuthStore(s => s.user?.id)
   return useMutation({
-    mutationFn: (payload: { period_start: string; period_end: string; lines: { user_id: string; gross_pay: number; deductions: number }[] }) => {
+    mutationFn: (payload: { period_start: string; period_end: string; lines: { user_id: string; gross_pay: number }[] }) => {
       if (!orgId || !userId) throw new Error('Not authenticated')
       return payrollService.runPayroll(orgId, userId, payload.period_start, payload.period_end, payload.lines)
     },
@@ -236,6 +237,83 @@ export function useRunPayroll() {
       qc.invalidateQueries({ queryKey: ['payroll-runs'] })
       qc.invalidateQueries({ queryKey: ['payslips'] })
       toast.success('Payroll run complete')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+export function useUpdatePayslipDeductions() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, grossPay, deductions }: { id: string; grossPay: number; deductions: number }) =>
+      payrollService.updatePayslipDeductions(id, grossPay, deductions),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['payslips'] })
+      toast.success('Payslip updated')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+// ─── Payroll tax settings ───────────────────────────────────────────────────
+
+export function usePayrollSettings() {
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useQuery({
+    queryKey: ['payroll-settings', orgId],
+    queryFn: () => payrollSettingsService.get(orgId!),
+    enabled: !!orgId,
+  })
+}
+
+export function useSetPayrollSettings() {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useMutation({
+    mutationFn: (standardDeduction: number) => {
+      if (!orgId) throw new Error('Not authenticated')
+      return payrollSettingsService.upsert(orgId, standardDeduction)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['payroll-settings'] })
+      toast.success('Payroll settings saved')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+export function useTaxSlabs() {
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useQuery({
+    queryKey: ['tax-slabs', orgId],
+    queryFn: () => taxSlabsService.listByOrg(orgId!),
+    enabled: !!orgId,
+  })
+}
+
+export function useAddTaxSlab() {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useMutation({
+    mutationFn: (payload: { min_income: number; max_income: number | null; rate_percent: number; sort_order: number }) => {
+      if (!orgId) throw new Error('Not authenticated')
+      return taxSlabsService.create({ ...payload, organization_id: orgId })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tax-slabs'] })
+      toast.success('Tax slab added')
+    },
+    onError: (err: Error) => toast.error(`Failed: ${err.message}`),
+  })
+}
+
+export function useRemoveTaxSlab() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => taxSlabsService.remove(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tax-slabs'] })
+      toast.success('Tax slab removed')
     },
     onError: (err: Error) => toast.error(`Failed: ${err.message}`),
   })

@@ -1,7 +1,9 @@
 import { supabase } from '../lib/supabase'
+import { computeMonthlyTaxDeduction } from '../lib/payrollTax'
 import type {
   LeaveRequest, Shift, OrgHoliday, AttendanceRecord, SalaryStructure,
   PayrollRun, Payslip, JobOpening, Candidate, CandidateStage, PerformanceReview,
+  PayrollSettings, TaxSlab, PublicOrganization,
 } from '../types'
 
 export const orgHolidaysService = {
@@ -181,14 +183,22 @@ export const payrollService = {
 
   /** Creates a run plus one payslip per listed staff member in a single
    * pass — a "run" with no payslips isn't a meaningful intermediate state
-   * worth exposing in the UI. */
+   * worth exposing in the UI. Each line's deduction is computed from the
+   * org's own configured tax slabs/standard deduction (payrollTax.ts) —
+   * an org with none configured gets 0 deductions, not a guessed figure. */
   async runPayroll(
     organizationId: string,
     createdBy: string,
     periodStart: string,
     periodEnd: string,
-    lines: { user_id: string; gross_pay: number; deductions: number }[],
+    lines: { user_id: string; gross_pay: number }[],
   ) {
+    const [settings, slabs] = await Promise.all([
+      payrollSettingsService.get(organizationId),
+      taxSlabsService.listByOrg(organizationId),
+    ])
+    const standardDeduction = settings?.standard_deduction ?? 0
+
     const { data: run, error: runError } = await supabase
       .from('payroll_runs')
       .insert({ organization_id: organizationId, period_start: periodStart, period_end: periodEnd, created_by: createdBy })
@@ -196,18 +206,81 @@ export const payrollService = {
       .single()
     if (runError) throw runError
 
-    const payslipRows = lines.map(l => ({
-      organization_id: organizationId,
-      payroll_run_id: (run as PayrollRun).id,
-      user_id: l.user_id,
-      gross_pay: l.gross_pay,
-      deductions: l.deductions,
-      net_pay: l.gross_pay - l.deductions,
-    }))
+    const payslipRows = lines.map(l => {
+      const deductions = computeMonthlyTaxDeduction(l.gross_pay, slabs, standardDeduction)
+      return {
+        organization_id: organizationId,
+        payroll_run_id: (run as PayrollRun).id,
+        user_id: l.user_id,
+        gross_pay: l.gross_pay,
+        deductions,
+        net_pay: l.gross_pay - deductions,
+      }
+    })
     const { error: payslipError } = await supabase.from('payslips').insert(payslipRows)
     if (payslipError) throw payslipError
 
     return run as PayrollRun
+  },
+
+  async updatePayslipDeductions(id: string, grossPay: number, deductions: number) {
+    const { data, error } = await supabase
+      .from('payslips')
+      .update({ deductions, net_pay: grossPay - deductions })
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data as Payslip
+  },
+}
+
+export const payrollSettingsService = {
+  async get(organizationId: string) {
+    const { data, error } = await supabase
+      .from('payroll_settings')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .maybeSingle()
+    if (error) throw error
+    return data as PayrollSettings | null
+  },
+
+  async upsert(organizationId: string, standardDeduction: number) {
+    const { data, error } = await supabase
+      .from('payroll_settings')
+      .upsert({ organization_id: organizationId, standard_deduction: standardDeduction })
+      .select()
+      .single()
+    if (error) throw error
+    return data as PayrollSettings
+  },
+}
+
+export const taxSlabsService = {
+  async listByOrg(organizationId: string) {
+    const { data, error } = await supabase
+      .from('tax_slabs')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .order('sort_order', { ascending: true })
+    if (error) throw error
+    return data as TaxSlab[]
+  },
+
+  async create(payload: Pick<TaxSlab, 'organization_id' | 'min_income' | 'max_income' | 'rate_percent' | 'sort_order'>) {
+    const { data, error } = await supabase
+      .from('tax_slabs')
+      .insert(payload)
+      .select()
+      .single()
+    if (error) throw error
+    return data as TaxSlab
+  },
+
+  async remove(id: string) {
+    const { error } = await supabase.from('tax_slabs').delete().eq('id', id)
+    if (error) throw error
   },
 }
 
@@ -250,7 +323,7 @@ export const recruitmentService = {
   async addCandidate(payload: Pick<Candidate, 'organization_id' | 'opening_id' | 'full_name' | 'email' | 'phone' | 'created_by'>) {
     const { data, error } = await supabase
       .from('candidates')
-      .insert(payload)
+      .insert({ ...payload, source: 'admin' })
       .select()
       .single()
     if (error) throw error
@@ -266,6 +339,75 @@ export const recruitmentService = {
       .single()
     if (error) throw error
     return data as Candidate
+  },
+}
+
+/**
+ * The public careers page/apply form's data access — called with no
+ * authenticated session, so these hit the database as Postgres's `anon`
+ * role and only ever touch what 037's anon-scoped RLS policies and the
+ * `public_organizations` view allow. Deliberately separate from
+ * `recruitmentService` above (which is the authenticated admin surface)
+ * so the two trust boundaries never get mixed up in one object.
+ */
+export const publicRecruitmentService = {
+  async getOrganizationBySlug(slug: string) {
+    const { data, error } = await supabase
+      .from('public_organizations')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle()
+    if (error) throw error
+    return data as PublicOrganization | null
+  },
+
+  async listOpenOpenings(organizationId: string) {
+    const { data, error } = await supabase
+      .from('job_openings')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .eq('status', 'open')
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data as JobOpening[]
+  },
+
+  async getOpenOpening(id: string) {
+    const { data, error } = await supabase
+      .from('job_openings')
+      .select('*')
+      .eq('id', id)
+      .eq('status', 'open')
+      .maybeSingle()
+    if (error) throw error
+    return data as JobOpening | null
+  },
+
+  /** `resumePath` is the storage object path (not a public URL) uploaded
+   * separately to the `resumes` bucket by the caller — see
+   * uploadResume below. */
+  async submitApplication(payload: {
+    organization_id: string
+    opening_id: string
+    full_name: string
+    email?: string
+    phone?: string
+    resume_url?: string
+  }) {
+    const { data, error } = await supabase
+      .from('candidates')
+      .insert({ ...payload, source: 'public', created_by: null, stage: 'applied' })
+      .select()
+      .single()
+    if (error) throw error
+    return data as Candidate
+  },
+
+  async uploadResume(openingId: string, file: File) {
+    const path = `${openingId}/${crypto.randomUUID()}-${file.name}`
+    const { error } = await supabase.storage.from('resumes').upload(path, file)
+    if (error) throw error
+    return path
   },
 }
 

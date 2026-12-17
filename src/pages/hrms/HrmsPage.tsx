@@ -20,9 +20,8 @@ import type { Profile } from '../../types'
 type Tab = 'leave' | 'shifts' | 'holidays' | 'team' | 'attendance' | 'payroll' | 'recruitment' | 'performance'
 
 export function HrmsPage() {
-  const { isAdmin, isSuperAdmin } = useRole()
+  const { isAdmin } = useRole()
   const admin = isAdmin()
-  const superAdmin = isSuperAdmin()
   const currentUserId = useAuthStore(s => s.user?.id)
   const [tab, setTab] = useState<Tab>('leave')
 
@@ -71,7 +70,7 @@ export function HrmsPage() {
         {tab === 'holidays' && <HolidaysTab admin={admin} />}
         {tab === 'team' && <TeamTab admin={admin} currentUserId={currentUserId} />}
         {tab === 'attendance' && <AttendanceTab admin={admin} currentUserId={currentUserId} />}
-        {tab === 'payroll' && <PayrollTab isSuperAdmin={superAdmin} />}
+        {tab === 'payroll' && <PayrollTab admin={admin} />}
         {tab === 'recruitment' && admin && <RecruitmentTab />}
         {tab === 'performance' && <PerformanceTab admin={admin} currentUserId={currentUserId} />}
       </main>

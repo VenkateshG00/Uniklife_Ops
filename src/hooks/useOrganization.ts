@@ -5,6 +5,7 @@ import { useAuthStore } from '../stores/authStore'
 export interface OrgDetails {
   id: string
   name: string
+  slug: string
   logo_url: string | null
   address: string | null
   gst_number: string | null
@@ -21,7 +22,7 @@ export function useOrganization() {
       if (!orgId) return null
       const { data, error } = await supabase
         .from('organizations')
-        .select('id, name, logo_url, settings')
+        .select('id, name, slug, logo_url, settings')
         .eq('id', orgId)
         .single()
       if (error) throw error
@@ -29,6 +30,7 @@ export function useOrganization() {
       return {
         id: data.id,
         name: data.name,
+        slug: data.slug,
         logo_url: data.logo_url ?? null,
         address:       s.address       ?? null,
         gst_number:    s.gst_number    ?? null,

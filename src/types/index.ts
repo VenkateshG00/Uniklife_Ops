@@ -176,6 +176,7 @@ export interface JobOpening {
 }
 
 export type CandidateStage = 'applied' | 'screening' | 'interview' | 'offer' | 'hired' | 'rejected'
+export type CandidateSource = 'admin' | 'public'
 
 export interface Candidate {
   id: UUID
@@ -187,9 +188,37 @@ export interface Candidate {
   resume_url?: string | null
   stage: CandidateStage
   notes?: string | null
-  created_by: UUID
+  /** 037: a public applicant has no authenticated profile. */
+  created_by?: UUID | null
+  source: CandidateSource
   created_at: string
   updated_at: string
+}
+
+/** Safe-to-publish subset exposed to anonymous visitors via the
+ * `public_organizations` view (037) — never the real `organizations` row. */
+export interface PublicOrganization {
+  id: UUID
+  name: string
+  slug: string
+  logo_url?: string | null
+}
+
+export interface PayrollSettings {
+  organization_id: UUID
+  standard_deduction: number
+  updated_at: string
+}
+
+export interface TaxSlab {
+  id: UUID
+  organization_id: UUID
+  min_income: number
+  /** null = open-ended top slab ("and above"). */
+  max_income?: number | null
+  rate_percent: number
+  sort_order: number
+  created_at: string
 }
 
 export type PerformanceReviewStatus = 'draft' | 'submitted' | 'acknowledged'

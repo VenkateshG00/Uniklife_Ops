@@ -38,6 +38,8 @@ const AttendeesPage         = React.lazy(() => import('./pages/attendees/Attende
 const QRScannerPage         = React.lazy(() => import('./pages/scanner/QRScannerPage').then(m => ({ default: m.QRScannerPage })))
 const PaymentsPage          = React.lazy(() => import('./pages/payments/PaymentsPage').then(m => ({ default: m.PaymentsPage })))
 const HrmsPage               = React.lazy(() => import('./pages/hrms/HrmsPage').then(m => ({ default: m.HrmsPage })))
+const CareersPage            = React.lazy(() => import('./pages/careers/CareersPage').then(m => ({ default: m.CareersPage })))
+const CareersApplyPage       = React.lazy(() => import('./pages/careers/CareersApplyPage').then(m => ({ default: m.CareersApplyPage })))
 const SettingsPage          = React.lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const TemplatesPage         = React.lazy(() => import('./pages/templates/TemplatesPage').then(m => ({ default: m.TemplatesPage })))
 const VendorsPage           = React.lazy(() => import('./pages/vendors/VendorsPage').then(m => ({ default: m.VendorsPage })))
@@ -128,6 +130,8 @@ export default function App() {
           {/* Public */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/join"  element={<JoinPage />} />
+          <Route path="/careers/:orgSlug" element={<React.Suspense fallback={null}><CareersPage /></React.Suspense>} />
+          <Route path="/careers/:orgSlug/apply/:openingId" element={<React.Suspense fallback={null}><CareersApplyPage /></React.Suspense>} />
 
           {/* /onsite legacy redirect → office prep */}
           <Route path="/onsite" element={<Navigate to="/office" replace />} />

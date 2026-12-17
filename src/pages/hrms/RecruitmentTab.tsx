@@ -1,7 +1,8 @@
 import { useId, useMemo, useState } from 'react'
 import { format } from 'date-fns'
-import { Loader2, Plus, UserPlus } from 'lucide-react'
+import { Loader2, Plus, UserPlus, Link2, Check, Globe } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { useOrganization } from '../../hooks/useOrganization'
 import {
   useJobOpenings, useCreateJobOpening, useCloseJobOpening,
   useCandidates, useAddCandidate, useMoveCandidateStage,
@@ -17,17 +18,35 @@ const STAGES: { key: CandidateStage; label: string }[] = [
   { key: 'rejected', label: 'Rejected' },
 ]
 
-/** Internal pipeline tracking — admins log candidates as they source and
- * interview them, not a public careers page/apply form (a separate, much
- * bigger feature: public form, resume uploads, applicant accounts). */
+const SOURCE_LABEL: Record<string, string> = { admin: 'Logged by admin', public: 'Applied via careers page' }
+
+/** Admins log/track candidates through the pipeline here; the public-facing
+ * half (a careers page anyone can browse, and an apply form anyone can
+ * submit without an account) is CareersPage.tsx/CareersApplyPage.tsx — the
+ * link below is this org's entry point into that flow. */
 export function RecruitmentTab() {
   const uid = useId()
+  const { data: org } = useOrganization()
   const { data: openings = [], isLoading: openingsLoading } = useJobOpenings()
   const createOpening = useCreateJobOpening()
   const closeOpening = useCloseJobOpening()
   const { data: candidates = [], isLoading: candidatesLoading } = useCandidates()
   const addCandidate = useAddCandidate()
   const moveStage = useMoveCandidateStage()
+  const [copied, setCopied] = useState(false)
+
+  const careersUrl = org ? `${window.location.origin}/careers/${org.slug}` : ''
+
+  const copyCareersLink = async () => {
+    try {
+      await navigator.clipboard.writeText(careersUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Clipboard access can be refused by the browser — the link is still
+      // shown as selectable text below, so this isn't a dead end.
+    }
+  }
 
   const [title, setTitle] = useState('')
   const [department, setDepartment] = useState('')
@@ -58,6 +77,20 @@ export function RecruitmentTab() {
 
   return (
     <div className="flex flex-col gap-5">
+      {org && (
+        <div className="card p-4 flex items-center gap-3">
+          <Globe className="w-5 h-5 text-brand-600 shrink-0" aria-hidden="true" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Public careers page</p>
+            <p className="text-xs text-slate-400 truncate select-all">{careersUrl}</p>
+          </div>
+          <button type="button" onClick={copyCareersLink} className="btn btn-secondary btn-sm shrink-0">
+            {copied ? <Check className="w-4 h-4" /> : <Link2 className="w-4 h-4" />}
+            {copied ? 'Copied' : 'Copy link'}
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <form onSubmit={submitOpening} className="card p-4 w-full lg:w-80 shrink-0 flex flex-col gap-3">
           <h3 className="font-semibold text-slate-800 dark:text-slate-100">New opening</h3>
@@ -127,7 +160,9 @@ export function RecruitmentTab() {
             <li key={c.id} className="flex items-center gap-3 rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-2">
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">{c.full_name}</p>
-                <p className="text-xs text-slate-400 truncate">{c.job_openings?.title ?? 'Unknown opening'}{c.email && ` · ${c.email}`}</p>
+                <p className="text-xs text-slate-400 truncate">
+                  {c.job_openings?.title ?? 'Unknown opening'}{c.email && ` · ${c.email}`} · {SOURCE_LABEL[c.source] ?? c.source}
+                </p>
               </div>
               <select
                 aria-label={`Move ${c.full_name} to a different stage`}

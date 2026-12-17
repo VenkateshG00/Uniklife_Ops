@@ -101,8 +101,28 @@ describe('HrmsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Payroll' }))
 
     expect(await screen.findByText(/net ₹48,000/i)).toBeInTheDocument()
-    // super_admin (the test profile's role) sees the salary/run-payroll forms.
+    // Admins (the fixed test profile is super_admin) see the salary/
+    // run-payroll forms and the tax settings panel.
     expect(screen.getByRole('heading', { name: /set salary/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /tax settings/i })).toBeInTheDocument()
+  })
+
+  it('Payroll tax settings: with no slabs configured, says deductions default to ₹0, and a new slab can be added', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<HrmsPage />, { route: '/hrms' })
+
+    await user.click(screen.getByRole('button', { name: 'Payroll' }))
+
+    expect(await screen.findByText(/no slabs configured/i)).toBeInTheDocument()
+
+    mockSupabaseResponse('tax_slabs', [
+      { id: 'slab-1', organization_id: TEST_ORG_ID, min_income: 0, max_income: 500000, rate_percent: 10, sort_order: 0, created_at: '2026-01-01T00:00:00Z' },
+    ])
+    await user.type(screen.getByLabelText(/from \(annual\)/i), '0')
+    await user.type(screen.getByLabelText(/rate %/i), '10')
+    await user.click(screen.getByRole('button', { name: /add slab/i }))
+
+    expect(await screen.findByText(/₹0 – ₹5,00,000 : 10%/)).toBeInTheDocument()
   })
 
   it('switches to Recruitment and lists a seeded opening and candidate', async () => {
