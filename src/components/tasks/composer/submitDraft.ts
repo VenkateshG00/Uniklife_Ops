@@ -48,6 +48,12 @@ export async function submitDraft(
     escalation_state: 'none',
     proof_urls: [],
     parent_task_id: parentTaskId ?? null,
+    // Required by event_tasks' own RLS INSERT policy (organization_id must
+    // match the caller's org; nothing defaults or triggers this server-side)
+    // — omitting these made every task creation through this composer fail
+    // with a bare RLS violation, verified live against production.
+    organization_id: ctx.orgId,
+    created_by: ctx.userId,
   }
 
   // A project's workflow uses project_step_id; otherwise it is a workspace stage.
