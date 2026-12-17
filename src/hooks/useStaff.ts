@@ -54,3 +54,16 @@ export function useUpdateJobTitle() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', orgId] }),
   })
 }
+
+/** 035: backs the Calendar's Birthday/Work anniversary layers. */
+export function useUpdateStaffDates() {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  return useMutation({
+    mutationFn: async ({ id, date_of_birth, hire_date }: { id: string; date_of_birth: string | null; hire_date: string | null }) => {
+      const { error } = await supabase.from('profiles').update({ date_of_birth, hire_date }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['staff', orgId] }),
+  })
+}

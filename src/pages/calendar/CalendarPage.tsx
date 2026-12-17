@@ -31,26 +31,21 @@ import { TaskComposer } from '../../components/tasks/composer/TaskComposer'
 import { TaskDetailPanel } from '../../components/tasks/TaskDetailPanel'
 import { useEvents, useOperationPlans, useUpdateEvent } from '../../hooks/useEvents'
 import { useTasksByOrg } from '../../hooks/useTasks'
+import { useOrgHolidays, useLeaveRequests, useShifts } from '../../hooks/useHrms'
+import { useStaff } from '../../hooks/useStaff'
 import { useAuthStore } from '../../stores/authStore'
-import { eventsToCalendarItems, tasksToCalendarItems, colorForCategory, type CalendarItem } from './calendarAdapters'
+import {
+  eventsToCalendarItems, tasksToCalendarItems, leaveToCalendarItems, shiftsToCalendarItems,
+  holidaysToCalendarItems, birthdaysToCalendarItems, anniversariesToCalendarItems,
+  colorForCategory, type CalendarItem,
+} from './calendarAdapters'
 import { CalendarSidePanel, type CalendarLayer } from './CalendarSidePanel'
 import { CalendarToolbar } from './CalendarToolbar'
 import { WeeklyPlanningPanel } from './WeeklyPlanningPanel'
-import { chartSeries, neutral } from '../../lib/tokens'
-import type { EventTask } from '../../types'
+import { chartSeries } from '../../lib/tokens'
+import type { EventTask, LeaveRequest, Shift } from '../../types'
 
 const locales = { 'en-US': enUS }
-
-// Placeholder layers mirror the HRMS/LMS routes stubbed out in App.tsx
-// (Phase 8/9) — inert "coming soon" rows, not fake data, until those
-// modules exist.
-const COMING_SOON_LAYERS: CalendarLayer[] = [
-  { id: 'my-leave', label: 'My leave', color: neutral[400], count: 0, checked: false, comingSoon: true },
-  { id: 'shifts', label: 'Shifts', color: neutral[400], count: 0, checked: false, comingSoon: true },
-  { id: 'workspace-holidays', label: 'Workspace holidays', color: neutral[400], count: 0, checked: false, comingSoon: true },
-  { id: 'birthdays', label: 'Birthdays', color: neutral[400], count: 0, checked: false, comingSoon: true },
-  { id: 'work-anniversaries', label: 'Work anniversaries', color: neutral[400], count: 0, checked: false, comingSoon: true },
-]
 
 /** A multi-day span reads as one continuous bar in month view (react-big-
  * calendar's own rendering), which looked like a layout glitch without a
@@ -171,6 +166,14 @@ export function CalendarPage() {
   const tasksQuery = useTasksByOrg()
   const { data: tasks = [], isLoading: tasksLoading } = tasksQuery
   const updateEvent = useUpdateEvent()
+  // The five HRMS-backed layers (035) — kept out of `isLoading`'s gate
+  // deliberately: Events/Tasks are this page's primary content and already
+  // show a loading spinner; these merge in once they resolve instead of
+  // delaying that first paint.
+  const { data: holidays = [] } = useOrgHolidays()
+  const { data: leaveRequests = [] } = useLeaveRequests()
+  const { data: shifts = [] } = useShifts()
+  const { data: staff = [] } = useStaff()
 
   const [view, setView] = useState<(typeof Views)[keyof typeof Views]>(Views.MONTH)
   const [date, setDate] = useState(() => new Date())
@@ -182,6 +185,11 @@ export function CalendarPage() {
   const [search, setSearch] = useState('')
   const [showEvents, setShowEvents] = useState(true)
   const [showTasks, setShowTasks] = useState(true)
+  const [showLeave, setShowLeave] = useState(true)
+  const [showShifts, setShowShifts] = useState(true)
+  const [showHolidays, setShowHolidays] = useState(true)
+  const [showBirthdays, setShowBirthdays] = useState(true)
+  const [showAnniversaries, setShowAnniversaries] = useState(true)
   const [addTaskOpen, setAddTaskOpen] = useState(false)
   // Set when a day cell's "+" button is clicked, so the composer opens
   // pre-seeded with that date; cleared on close so the blank "+ Create task"
@@ -216,13 +224,27 @@ export function CalendarPage() {
     // reference app's "My tasks" semantics, not every task in the org.
     const myTasks = (tasks as EventTask[]).filter(t => t.assigned_to_id === currentUserId)
     const taskItems = tasksToCalendarItems(myTasks)
-    const merged = [...eventItems, ...taskItems]
+    // "My leave"/"Shifts" are scoped to the signed-in user, same as "My
+    // tasks" above — RLS already does this for non-admins, but an admin's
+    // own query sees every org row, so the client-side filter is what keeps
+    // an admin's own calendar from showing everyone else's leave/shifts too.
+    const myLeave = (leaveRequests as LeaveRequest[]).filter(l => l.user_id === currentUserId)
+    const myShifts = (shifts as Shift[]).filter(s => s.user_id === currentUserId)
+    const merged = [
+      ...eventItems,
+      ...taskItems,
+      ...leaveToCalendarItems(myLeave),
+      ...shiftsToCalendarItems(myShifts),
+      ...holidaysToCalendarItems(holidays),
+      ...birthdaysToCalendarItems(staff),
+      ...anniversariesToCalendarItems(staff),
+    ]
     if (overrides.size === 0) return merged
     return merged.map(item => {
       const override = overrides.get(item.id)
       return override ? { ...item, start: override.start, end: override.end } : item
     })
-  }, [events, tasks, plans, overrides, currentUserId])
+  }, [events, tasks, plans, overrides, currentUserId, leaveRequests, shifts, holidays, staff])
 
   // The signed-in user's own tasks that have no deadline — these are the
   // ones calendarAdapters.ts's own `!!task.deadline` filter excludes from
@@ -250,20 +272,28 @@ export function CalendarPage() {
     return items.filter(item => {
       if (item.type === 'event' && !showEvents) return false
       if (item.type === 'task' && !showTasks) return false
+      if (item.type === 'leave' && !showLeave) return false
+      if (item.type === 'shift' && !showShifts) return false
+      if (item.type === 'holiday' && !showHolidays) return false
+      if (item.type === 'birthday' && !showBirthdays) return false
+      if (item.type === 'anniversary' && !showAnniversaries) return false
       if (needle && !item.title.toLowerCase().includes(needle)) return false
       return true
     })
-  }, [items, showEvents, showTasks, search])
+  }, [items, showEvents, showTasks, showLeave, showShifts, showHolidays, showBirthdays, showAnniversaries, search])
 
   const layers = useMemo<CalendarLayer[]>(() => {
-    const eventCount = items.filter(item => item.type === 'event').length
-    const taskCount = items.filter(item => item.type === 'task').length
+    const countOf = (type: CalendarItem['type']) => items.filter(item => item.type === type).length
     return [
-      { id: 'events', label: 'Events', color: chartSeries[0], count: eventCount, checked: showEvents },
-      { id: 'tasks', label: 'My tasks', color: chartSeries[1], count: taskCount, checked: showTasks },
-      ...COMING_SOON_LAYERS,
+      { id: 'events', label: 'Events', color: chartSeries[0], count: countOf('event'), checked: showEvents },
+      { id: 'tasks', label: 'My tasks', color: chartSeries[1], count: countOf('task'), checked: showTasks },
+      { id: 'my-leave', label: 'My leave', color: colorForCategory('Leave'), count: countOf('leave'), checked: showLeave },
+      { id: 'shifts', label: 'Shifts', color: colorForCategory('Shift'), count: countOf('shift'), checked: showShifts },
+      { id: 'workspace-holidays', label: 'Workspace holidays', color: colorForCategory('Holiday'), count: countOf('holiday'), checked: showHolidays },
+      { id: 'birthdays', label: 'Birthdays', color: colorForCategory('Birthday'), count: countOf('birthday'), checked: showBirthdays },
+      { id: 'work-anniversaries', label: 'Work anniversaries', color: colorForCategory('Work anniversary'), count: countOf('anniversary'), checked: showAnniversaries },
     ]
-  }, [items, showEvents, showTasks])
+  }, [items, showEvents, showTasks, showLeave, showShifts, showHolidays, showBirthdays, showAnniversaries])
 
   // Real last-fetched time from React Query's own cache metadata — not a
   // fake "synced" indicator, since this page has no separate sync step
@@ -278,8 +308,11 @@ export function CalendarPage() {
   const handleToggleLayer = useCallback((id: string) => {
     if (id === 'events') setShowEvents(v => !v)
     else if (id === 'tasks') setShowTasks(v => !v)
-    // Coming-soon layers have no real data source — their checkboxes are
-    // rendered disabled, so this is never reached for them.
+    else if (id === 'my-leave') setShowLeave(v => !v)
+    else if (id === 'shifts') setShowShifts(v => !v)
+    else if (id === 'workspace-holidays') setShowHolidays(v => !v)
+    else if (id === 'birthdays') setShowBirthdays(v => !v)
+    else if (id === 'work-anniversaries') setShowAnniversaries(v => !v)
   }, [])
 
   // react-big-calendar instantiates `components.toolbar` itself and only

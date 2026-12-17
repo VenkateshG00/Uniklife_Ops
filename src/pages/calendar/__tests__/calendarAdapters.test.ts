@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import type { Event, EventTask } from '../../../types'
-import { eventsToCalendarItems, tasksToCalendarItems } from '../calendarAdapters'
+import type { Event, EventTask, LeaveRequest, Shift, OrgHoliday, Profile } from '../../../types'
+import {
+  eventsToCalendarItems, tasksToCalendarItems, leaveToCalendarItems, shiftsToCalendarItems,
+  holidaysToCalendarItems, birthdaysToCalendarItems, anniversariesToCalendarItems,
+} from '../calendarAdapters'
+import { nextOccurrence } from '../../../lib/utils'
 
 function makeEvent(overrides: Partial<Event> = {}): Event {
   return {
@@ -105,5 +109,121 @@ describe('tasksToCalendarItems', () => {
     const [item] = tasksToCalendarItems([task])
 
     expect(item.path).toBe('/tasks')
+  })
+})
+
+describe('leaveToCalendarItems', () => {
+  function makeLeave(overrides: Partial<LeaveRequest> = {}): LeaveRequest {
+    return {
+      id: 'leave-1',
+      organization_id: 'org-1',
+      user_id: 'user-1',
+      start_date: '2026-12-10',
+      end_date: '2026-12-12',
+      status: 'approved',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      ...overrides,
+    }
+  }
+
+  it('excludes a rejected request', () => {
+    expect(leaveToCalendarItems([makeLeave({ status: 'rejected' })])).toHaveLength(0)
+  })
+
+  it('includes a pending request with a distinct title', () => {
+    const [item] = leaveToCalendarItems([makeLeave({ status: 'pending' })])
+    expect(item.title).toBe('Leave (pending)')
+    expect(item.allDay).toBe(true)
+  })
+
+  it('includes an approved request spanning its date range', () => {
+    const [item] = leaveToCalendarItems([makeLeave({ status: 'approved' })])
+    expect(item.title).toBe('Leave')
+    expect(item.start).toEqual(new Date('2026-12-10'))
+    expect(item.end).toEqual(new Date('2026-12-12'))
+  })
+})
+
+describe('shiftsToCalendarItems', () => {
+  it('maps a shift to a timed (non-all-day) item spanning start to end time', () => {
+    const shift: Shift = {
+      id: 'shift-1',
+      organization_id: 'org-1',
+      user_id: 'user-1',
+      shift_date: '2026-12-10',
+      start_time: '09:00:00',
+      end_time: '17:00:00',
+      label: 'Morning',
+      created_by: 'admin-1',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    }
+    const [item] = shiftsToCalendarItems([shift])
+    expect(item.allDay).toBe(false)
+    expect(item.title).toBe('Morning')
+    expect(item.start).toEqual(new Date('2026-12-10T09:00:00'))
+    expect(item.end).toEqual(new Date('2026-12-10T17:00:00'))
+  })
+})
+
+describe('holidaysToCalendarItems', () => {
+  it('maps a holiday to an all-day item titled with its name', () => {
+    const holiday: OrgHoliday = {
+      id: 'holiday-1',
+      organization_id: 'org-1',
+      date: '2026-12-25',
+      name: 'Christmas',
+      created_by: 'admin-1',
+      created_at: '2026-01-01T00:00:00Z',
+    }
+    const [item] = holidaysToCalendarItems([holiday])
+    expect(item.allDay).toBe(true)
+    expect(item.title).toBe('Christmas')
+  })
+})
+
+describe('birthdaysToCalendarItems / anniversariesToCalendarItems', () => {
+  function makeProfile(overrides: Partial<Profile> = {}): Profile {
+    return {
+      id: 'staff-1',
+      email: 'staff@example.com',
+      full_name: 'Ada Lovelace',
+      role: 'office_staff',
+      is_active: true,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      ...overrides,
+    }
+  }
+
+  it('excludes staff with no date_of_birth / hire_date set', () => {
+    expect(birthdaysToCalendarItems([makeProfile({ date_of_birth: null })])).toHaveLength(0)
+    expect(anniversariesToCalendarItems([makeProfile({ hire_date: null })])).toHaveLength(0)
+  })
+
+  it('titles a birthday item with the staff member\'s name', () => {
+    const [item] = birthdaysToCalendarItems([makeProfile({ date_of_birth: '1990-06-15' })])
+    expect(item.title).toBe("Ada Lovelace's birthday")
+    expect(item.allDay).toBe(true)
+    expect(item.id).toBe('birthday-staff-1')
+  })
+
+  it('titles a work anniversary item with the staff member\'s name', () => {
+    const [item] = anniversariesToCalendarItems([makeProfile({ hire_date: '2020-03-01' })])
+    expect(item.title).toBe("Ada Lovelace's work anniversary")
+    expect(item.id).toBe('anniversary-staff-1')
+  })
+})
+
+describe('nextOccurrence', () => {
+  it('returns this year\'s date when it has not happened yet', () => {
+    const from = new Date('2026-06-01')
+    expect(nextOccurrence('1990-06-15', from)).toEqual(new Date(2026, 5, 15))
+  })
+
+  it('rolls over to next year once this year\'s date has passed', () => {
+    const from = new Date('2026-06-20')
+    expect(nextOccurrence('1990-06-15', from)).toEqual(new Date(2027, 5, 15))
   })
 })

@@ -123,3 +123,18 @@ export function generateId(): string {
 export function pluralize(count: number, singular: string, plural?: string): string {
   return count === 1 ? `${count} ${singular}` : `${count} ${plural ?? singular + 's'}`
 }
+
+/** Next occurrence (this year, or next if it's already passed) of a stored
+ * year-bearing date's month/day — what a recurring yearly date (a birthday,
+ * a work anniversary) actually needs, since the stored date's own year is
+ * just "when it happened", not "when it's celebrated". Shared between the
+ * Calendar's Birthday/Work anniversary layers and the HRMS Team tab's
+ * "Coming up" list, so both agree on the same date. */
+export function nextOccurrence(dateStr: string, from: Date = new Date()): Date {
+  const stored = new Date(dateStr)
+  const today = new Date(from)
+  today.setHours(0, 0, 0, 0)
+  let next = new Date(today.getFullYear(), stored.getMonth(), stored.getDate())
+  if (next < today) next = new Date(today.getFullYear() + 1, stored.getMonth(), stored.getDate())
+  return next
+}

@@ -291,4 +291,42 @@ describe('CalendarPage', () => {
     await user.click(within(panel).getByText('Undated Task Of Mine'))
     expect(await screen.findByRole('button', { name: /close task details/i })).toBeInTheDocument()
   })
+
+  it('shows the HRMS-backed layers (holiday org-wide, my own leave/shift, team birthdays) on the grid', async () => {
+    const todayIso = new Date().toISOString().slice(0, 10)
+    mockSupabaseResponse('org_holidays', [
+      { id: 'holiday-1', organization_id: TEST_ORG_ID, date: todayIso, name: 'Founders Day', created_by: TEST_USER_ID, created_at: todayIso },
+    ])
+    mockSupabaseResponse('leave_requests', [
+      { id: 'leave-mine', organization_id: TEST_ORG_ID, user_id: TEST_USER_ID, start_date: todayIso, end_date: todayIso, status: 'approved', created_at: todayIso, updated_at: todayIso },
+      { id: 'leave-other', organization_id: TEST_ORG_ID, user_id: 'a-different-user-id', start_date: todayIso, end_date: todayIso, status: 'approved', created_at: todayIso, updated_at: todayIso },
+    ])
+    mockSupabaseResponse('shifts', [
+      { id: 'shift-mine', organization_id: TEST_ORG_ID, user_id: TEST_USER_ID, shift_date: todayIso, start_time: '09:00:00', end_time: '17:00:00', label: 'My Shift', created_by: TEST_USER_ID, created_at: todayIso, updated_at: todayIso },
+      { id: 'shift-other', organization_id: TEST_ORG_ID, user_id: 'a-different-user-id', shift_date: todayIso, start_time: '09:00:00', end_time: '17:00:00', label: 'Someone Elses Shift', created_by: TEST_USER_ID, created_at: todayIso, updated_at: todayIso },
+    ])
+    mockSupabaseResponse('profiles', [
+      {
+        id: TEST_USER_ID, email: 'tester@example.com', full_name: 'Test User', role: 'super_admin',
+        organization_id: TEST_ORG_ID, is_active: true, date_of_birth: '1990-01-01',
+        created_at: todayIso, updated_at: todayIso,
+      },
+    ])
+
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+
+    expect(await screen.findByText('Founders Day')).toBeInTheDocument()
+    expect(await screen.findByText('My Shift')).toBeInTheDocument()
+    expect(screen.queryByText('Someone Elses Shift')).not.toBeInTheDocument()
+    expect(await screen.findByText('Leave')).toBeInTheDocument()
+    // "Someone else's" leave item has the identical title ("Leave"), so its
+    // absence is confirmed indirectly: only one "Leave" chip renders, not two.
+    expect(screen.getAllByText('Leave')).toHaveLength(1)
+
+    // Side panel layer labels reflect the real (non-"coming soon") layers.
+    expect(screen.getByText('My leave')).toBeInTheDocument()
+    expect(screen.getByText('Shifts')).toBeInTheDocument()
+    expect(screen.getByText('Workspace holidays')).toBeInTheDocument()
+    expect(screen.queryByText('Coming soon')).not.toBeInTheDocument()
+  })
 })

@@ -37,6 +37,7 @@ const StaffPage             = React.lazy(() => import('./pages/staff/StaffPage')
 const AttendeesPage         = React.lazy(() => import('./pages/attendees/AttendeesPage').then(m => ({ default: m.AttendeesPage })))
 const QRScannerPage         = React.lazy(() => import('./pages/scanner/QRScannerPage').then(m => ({ default: m.QRScannerPage })))
 const PaymentsPage          = React.lazy(() => import('./pages/payments/PaymentsPage').then(m => ({ default: m.PaymentsPage })))
+const HrmsPage               = React.lazy(() => import('./pages/hrms/HrmsPage').then(m => ({ default: m.HrmsPage })))
 const SettingsPage          = React.lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const TemplatesPage         = React.lazy(() => import('./pages/templates/TemplatesPage').then(m => ({ default: m.TemplatesPage })))
 const VendorsPage           = React.lazy(() => import('./pages/vendors/VendorsPage').then(m => ({ default: m.VendorsPage })))
@@ -195,7 +196,7 @@ export default function App() {
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 6" />} />
             <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 7" />} />
-            <Route path="hrms"     element={<PlaceholderPage title="HRMS"     subtitle="Staff attendance, shifts and leave." phase="Phase 8" />} />
+            <Route path="hrms"     element={<HrmsPage />} />
             <Route path="lms"      element={<PlaceholderPage title="LMS"      subtitle="Crew training, briefings and certifications." phase="Phase 9" />} />
             <Route path="masters"  element={<MastersPage />} />
             <Route path="support"  element={<PlaceholderPage title="Support"  subtitle="Help articles and contact options." phase="Phase 10" />} />

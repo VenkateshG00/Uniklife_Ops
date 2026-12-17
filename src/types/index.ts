@@ -65,8 +65,52 @@ export interface Profile {
   avatar_url?: string
   organization_id?: UUID
   is_active: boolean
+  /** 035: source for the Calendar's Birthday/Work anniversary layers — a
+   * recurring yearly date, not a one-off row, so no separate table. */
+  date_of_birth?: string | null
+  hire_date?: string | null
   created_at: string
   updated_at: string
+}
+
+// ─── HRMS (035) ────────────────────────────────────────────────────────────
+
+export type LeaveStatus = 'pending' | 'approved' | 'rejected'
+
+export interface LeaveRequest {
+  id: UUID
+  organization_id: UUID
+  user_id: UUID
+  start_date: string
+  end_date: string
+  reason?: string | null
+  status: LeaveStatus
+  reviewed_by?: UUID | null
+  reviewed_at?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Shift {
+  id: UUID
+  organization_id: UUID
+  user_id: UUID
+  shift_date: string
+  start_time: string
+  end_time: string
+  label?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+export interface OrgHoliday {
+  id: UUID
+  organization_id: UUID
+  date: string
+  name: string
+  created_by: UUID
+  created_at: string
 }
 
 export interface Organization {
