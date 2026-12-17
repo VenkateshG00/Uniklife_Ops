@@ -254,3 +254,12 @@
   justify-content: center;
   padding-bottom: 0.375rem;
 }
+
+/* react-big-calendar hides Day view's single-column header by default
+   (`.rbc-time-header-cell-single-day { display: none }` in its own
+   stylesheet), on the assumption the day name is redundant with the
+   toolbar title — but the reference design keeps the weekday/circled-date
+   header there too, so it's restored here. */
+.uniklife-calendar .rbc-time-header-cell-single-day {
+  display: block;
+}
