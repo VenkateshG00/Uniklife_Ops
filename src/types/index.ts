@@ -113,6 +113,101 @@ export interface OrgHoliday {
   created_at: string
 }
 
+// ─── HRMS advanced (036) ───────────────────────────────────────────────────
+
+export interface AttendanceRecord {
+  id: UUID
+  organization_id: UUID
+  user_id: UUID
+  work_date: string
+  clock_in: string
+  clock_out?: string | null
+  notes?: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SalaryStructure {
+  id: UUID
+  organization_id: UUID
+  user_id: UUID
+  basic_pay: number
+  effective_from: string
+  created_by: UUID
+  created_at: string
+}
+
+export type PayrollRunStatus = 'draft' | 'finalized'
+
+export interface PayrollRun {
+  id: UUID
+  organization_id: UUID
+  period_start: string
+  period_end: string
+  status: PayrollRunStatus
+  created_by: UUID
+  created_at: string
+}
+
+export interface Payslip {
+  id: UUID
+  organization_id: UUID
+  payroll_run_id: UUID
+  user_id: UUID
+  gross_pay: number
+  deductions: number
+  net_pay: number
+  notes?: string | null
+  created_at: string
+}
+
+export type JobOpeningStatus = 'open' | 'closed'
+
+export interface JobOpening {
+  id: UUID
+  organization_id: UUID
+  title: string
+  department?: string | null
+  status: JobOpeningStatus
+  description?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+export type CandidateStage = 'applied' | 'screening' | 'interview' | 'offer' | 'hired' | 'rejected'
+
+export interface Candidate {
+  id: UUID
+  organization_id: UUID
+  opening_id: UUID
+  full_name: string
+  email?: string | null
+  phone?: string | null
+  resume_url?: string | null
+  stage: CandidateStage
+  notes?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+export type PerformanceReviewStatus = 'draft' | 'submitted' | 'acknowledged'
+
+export interface PerformanceReview {
+  id: UUID
+  organization_id: UUID
+  user_id: UUID
+  reviewer_id: UUID
+  period_label: string
+  rating?: number | null
+  strengths?: string | null
+  improvements?: string | null
+  status: PerformanceReviewStatus
+  created_at: string
+  updated_at: string
+}
+
 export interface Organization {
   id: UUID
   name: string

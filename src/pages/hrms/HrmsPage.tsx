@@ -11,33 +11,45 @@ import {
   useLeaveRequests, useCreateLeaveRequest, useReviewLeaveRequest, useCancelLeaveRequest,
   useShifts, useCreateShift, useRemoveShift,
 } from '../../hooks/useHrms'
+import { AttendanceTab } from './AttendanceTab'
+import { PayrollTab } from './PayrollTab'
+import { RecruitmentTab } from './RecruitmentTab'
+import { PerformanceTab } from './PerformanceTab'
 import type { Profile } from '../../types'
 
-type Tab = 'leave' | 'shifts' | 'holidays' | 'team'
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'leave', label: 'Leave' },
-  { key: 'shifts', label: 'Shifts' },
-  { key: 'holidays', label: 'Holidays' },
-  { key: 'team', label: 'Team' },
-]
+type Tab = 'leave' | 'shifts' | 'holidays' | 'team' | 'attendance' | 'payroll' | 'recruitment' | 'performance'
 
 export function HrmsPage() {
-  const { isAdmin } = useRole()
+  const { isAdmin, isSuperAdmin } = useRole()
   const admin = isAdmin()
+  const superAdmin = isSuperAdmin()
   const currentUserId = useAuthStore(s => s.user?.id)
   const [tab, setTab] = useState<Tab>('leave')
+
+  // Recruitment is internal-pipeline tracking, kept out of regular staff's
+  // view entirely (same gate as its own RLS policies) rather than just
+  // hiding its write controls like the other admin-only tabs do.
+  const tabs: { key: Tab; label: string }[] = [
+    { key: 'leave', label: 'Leave' },
+    { key: 'shifts', label: 'Shifts' },
+    { key: 'holidays', label: 'Holidays' },
+    { key: 'team', label: 'Team' },
+    { key: 'attendance', label: 'Attendance' },
+    { key: 'payroll', label: 'Payroll' },
+    ...(admin ? [{ key: 'recruitment' as const, label: 'Recruitment' }] : []),
+    { key: 'performance', label: 'Performance' },
+  ]
 
   return (
     <>
       <Header title="HRMS" />
       <main className="p-4 md:p-6">
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-4 -mt-1">
-          Leave, shifts, holidays and team dates — feeds the Calendar's leave/shift/holiday/birthday layers.
+          Leave, shifts, holidays, attendance, payroll, recruitment and performance reviews.
         </p>
 
-        <div className="flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 p-1 w-fit mb-5">
-          {TABS.map(t => (
+        <div className="flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 p-1 w-fit mb-5 flex-wrap">
+          {tabs.map(t => (
             <button
               key={t.key}
               type="button"
@@ -58,6 +70,10 @@ export function HrmsPage() {
         {tab === 'shifts' && <ShiftsTab admin={admin} />}
         {tab === 'holidays' && <HolidaysTab admin={admin} />}
         {tab === 'team' && <TeamTab admin={admin} currentUserId={currentUserId} />}
+        {tab === 'attendance' && <AttendanceTab admin={admin} currentUserId={currentUserId} />}
+        {tab === 'payroll' && <PayrollTab isSuperAdmin={superAdmin} />}
+        {tab === 'recruitment' && admin && <RecruitmentTab />}
+        {tab === 'performance' && <PerformanceTab admin={admin} currentUserId={currentUserId} />}
       </main>
     </>
   )
