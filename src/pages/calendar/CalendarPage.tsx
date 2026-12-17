@@ -32,9 +32,10 @@ import { TaskDetailPanel } from '../../components/tasks/TaskDetailPanel'
 import { useEvents, useOperationPlans, useUpdateEvent } from '../../hooks/useEvents'
 import { useTasksByOrg } from '../../hooks/useTasks'
 import { useAuthStore } from '../../stores/authStore'
-import { eventsToCalendarItems, tasksToCalendarItems, type CalendarItem } from './calendarAdapters'
+import { eventsToCalendarItems, tasksToCalendarItems, colorForCategory, type CalendarItem } from './calendarAdapters'
 import { CalendarSidePanel, type CalendarLayer } from './CalendarSidePanel'
 import { CalendarToolbar } from './CalendarToolbar'
+import { WeeklyPlanningPanel } from './WeeklyPlanningPanel'
 import { chartSeries, neutral } from '../../lib/tokens'
 import type { EventTask } from '../../types'
 
@@ -191,6 +192,10 @@ export function CalendarPage() {
   // — there's no equivalent lightweight quick-view for them, and building
   // one is a bigger, separate piece of work.
   const [viewTaskId, setViewTaskId] = useState<string | null>(null)
+  // Weekly planning: a separate panel (not part of the Day/Week/Month grid)
+  // for tasks with no deadline, which calendarAdapters.ts's own filter means
+  // never show up on the grid at all otherwise.
+  const [weeklyPlanningOpen, setWeeklyPlanningOpen] = useState(false)
 
   const isLoading = eventsLoading || tasksLoading
 
@@ -218,6 +223,23 @@ export function CalendarPage() {
       return override ? { ...item, start: override.start, end: override.end } : item
     })
   }, [events, tasks, plans, overrides, currentUserId])
+
+  // The signed-in user's own tasks that have no deadline — these are the
+  // ones calendarAdapters.ts's own `!!task.deadline` filter excludes from
+  // the grid entirely, so Weekly planning is the only place they're visible
+  // on this page. Completed/cancelled tasks and sub-tasks (hidden from
+  // top-level lists elsewhere in the Tasks module) are excluded too.
+  const undatedTasks = useMemo(() => {
+    return (tasks as EventTask[])
+      .filter(t =>
+        t.assigned_to_id === currentUserId
+        && !t.deadline
+        && !t.parent_task_id
+        && t.status !== 'completed'
+        && t.status !== 'cancelled'
+      )
+      .map(t => ({ id: t.id, title: t.title, category: t.category, priority: t.priority, color: colorForCategory(t.category) }))
+  }, [tasks, currentUserId])
 
   // Layer toggles + search filter the items fed into the grid, but the
   // side panel's layer counts stay against the full merged `items` list
@@ -264,8 +286,15 @@ export function CalendarPage() {
   // ever passes it the standard ToolbarProps, so the search box's state is
   // threaded in by wrapping CalendarToolbar in a closure instead.
   const Toolbar = useCallback((toolbarProps: ToolbarProps<CalendarItem>) => (
-    <CalendarToolbar {...toolbarProps} searchValue={search} onSearchChange={setSearch} />
-  ), [search])
+    <CalendarToolbar
+      {...toolbarProps}
+      searchValue={search}
+      onSearchChange={setSearch}
+      weeklyPlanningOpen={weeklyPlanningOpen}
+      onToggleWeeklyPlanning={() => setWeeklyPlanningOpen(v => !v)}
+      undatedTaskCount={undatedTasks.length}
+    />
+  ), [search, weeklyPlanningOpen, undatedTasks.length])
 
   const handleAddTaskForDate = useCallback((d: Date) => {
     // 9am local on the clicked day — a literal midnight deadline reads as
@@ -404,6 +433,14 @@ export function CalendarPage() {
                 <CalendarDays className="w-4 h-4 shrink-0" aria-hidden="true" />
                 Nothing scheduled yet — hover a day below to add a task, or use "+ Create task".
               </p>
+            )}
+
+            {!isLoading && weeklyPlanningOpen && (
+              <WeeklyPlanningPanel
+                tasks={undatedTasks}
+                onOpenTask={setViewTaskId}
+                onAddTask={() => { setTaskSeedDate(null); setAddTaskOpen(true) }}
+              />
             )}
 
             {!isLoading && (

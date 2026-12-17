@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../../../test/renderWithProviders'
 import { mockSupabaseResponse, resetSupabaseMock, TEST_ORG_ID, TEST_USER_ID } from '../../../test/mocks'
@@ -201,5 +201,94 @@ describe('CalendarPage', () => {
     // Day view's title is a full date, not the month-only title month view
     // uses — e.g. "Tuesday, December 15, 2026" rather than "December 2026".
     expect(await screen.findByText(/^\w+day, \w+ \d{1,2}, \d{4}$/)).toBeInTheDocument()
+  })
+
+  it('Weekly planning panel shows only the signed-in user\'s own undated, incomplete tasks', async () => {
+    mockSupabaseResponse('event_tasks', [
+      {
+        id: 'task-undated-mine',
+        organization_id: TEST_ORG_ID,
+        title: 'Undated Task Of Mine',
+        category: 'General',
+        status: 'pending',
+        priority: 'high',
+        assigned_to_id: TEST_USER_ID,
+        deadline: null,
+        created_by: TEST_USER_ID,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+      {
+        // Has a deadline — already visible on the grid itself, so it should
+        // not also appear in the undated-tasks panel.
+        id: 'task-dated-mine',
+        organization_id: TEST_ORG_ID,
+        title: 'Dated Task Of Mine',
+        category: 'General',
+        status: 'pending',
+        priority: 'medium',
+        assigned_to_id: TEST_USER_ID,
+        deadline: new Date().toISOString(),
+        created_by: TEST_USER_ID,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+      {
+        // Someone else's undated task — must not leak into my planning list.
+        id: 'task-undated-other',
+        organization_id: TEST_ORG_ID,
+        title: 'Undated Task Of Someone Else',
+        category: 'General',
+        status: 'pending',
+        priority: 'high',
+        assigned_to_id: 'a-different-user-id',
+        deadline: null,
+        created_by: TEST_USER_ID,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+      {
+        // Mine, undated, but already completed — shouldn't need planning.
+        id: 'task-undated-done',
+        organization_id: TEST_ORG_ID,
+        title: 'Undated Done Task',
+        category: 'General',
+        status: 'completed',
+        priority: 'low',
+        assigned_to_id: TEST_USER_ID,
+        deadline: null,
+        created_by: TEST_USER_ID,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        escalation_state: 'none',
+        proof_urls: [],
+      },
+    ])
+    const user = userEvent.setup()
+    renderWithProviders(<CalendarPage />, { route: '/calendar' })
+
+    // Closed by default — the panel's contents aren't in the document at all.
+    expect(screen.queryByText('Undated Task Of Mine')).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: /weekly planning/i }))
+
+    await screen.findByText('Undated Task Of Mine')
+    const panel = screen.getByTestId('weekly-planning-panel')
+    // "Dated Task Of Mine" legitimately renders elsewhere, on the grid
+    // itself (it has a deadline) — scoped to the panel to confirm it's not
+    // *also* duplicated into the undated-tasks list.
+    expect(within(panel).queryByText('Dated Task Of Mine')).not.toBeInTheDocument()
+    expect(within(panel).queryByText('Undated Task Of Someone Else')).not.toBeInTheDocument()
+    expect(within(panel).queryByText('Undated Done Task')).not.toBeInTheDocument()
+
+    // Clicking it opens the same quick-view drawer tasks on the grid use.
+    await user.click(within(panel).getByText('Undated Task Of Mine'))
+    expect(await screen.findByRole('button', { name: /close task details/i })).toBeInTheDocument()
   })
 })

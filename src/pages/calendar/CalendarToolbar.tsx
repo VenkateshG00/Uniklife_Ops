@@ -1,6 +1,6 @@
 import { format, startOfWeek, endOfWeek } from 'date-fns'
 import type { ToolbarProps } from 'react-big-calendar'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, CalendarClock } from 'lucide-react'
 
 import { cn } from '../../lib/utils'
 import type { CalendarItem } from './calendarAdapters'
@@ -18,6 +18,9 @@ import type { CalendarItem } from './calendarAdapters'
 export interface CalendarToolbarProps extends ToolbarProps<CalendarItem> {
   searchValue: string
   onSearchChange: (value: string) => void
+  weeklyPlanningOpen: boolean
+  onToggleWeeklyPlanning: () => void
+  undatedTaskCount: number
 }
 
 // Day/Week/Month only, per the reference design's segmented control — Agenda
@@ -52,10 +55,13 @@ function formatToolbarTitle(date: Date, view: string) {
 function toolbarSubtitle(view: string) {
   return view === 'month'
     ? 'Events and task deadlines in one place.'
-    : 'Events and tasks assigned to you.'
+    : 'Tasks assigned to you. Undated tasks are in Weekly planning.'
 }
 
-export function CalendarToolbar({ date, view, onNavigate, onView, searchValue, onSearchChange }: CalendarToolbarProps) {
+export function CalendarToolbar({
+  date, view, onNavigate, onView, searchValue, onSearchChange,
+  weeklyPlanningOpen, onToggleWeeklyPlanning, undatedTaskCount,
+}: CalendarToolbarProps) {
   return (
     <div className="flex flex-col gap-4 pb-4 md:flex-row md:items-start md:justify-between">
       <div className="flex items-start gap-3">
@@ -92,6 +98,31 @@ export function CalendarToolbar({ date, view, onNavigate, onView, searchValue, o
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={onToggleWeeklyPlanning}
+          aria-pressed={weeklyPlanningOpen}
+          className={cn(
+            'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+            weeklyPlanningOpen
+              ? 'bg-brand-600 text-white'
+              : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600'
+          )}
+        >
+          <CalendarClock className="w-4 h-4" aria-hidden="true" />
+          Weekly planning
+          {undatedTaskCount > 0 && (
+            <span
+              className={cn(
+                'rounded-full px-1.5 text-xs font-semibold',
+                weeklyPlanningOpen ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-600'
+              )}
+            >
+              {undatedTaskCount}
+            </span>
+          )}
+        </button>
+
         <div className="relative">
           <Search
             className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"

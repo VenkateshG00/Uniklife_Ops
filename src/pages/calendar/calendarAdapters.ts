@@ -29,7 +29,7 @@ export interface CalendarItem {
  * always renders the same block colour, reusing the app's categorical
  * chart palette instead of inventing new hex values (see lib/tokens.ts).
  */
-function colorForCategory(category: string): string {
+export function colorForCategory(category: string): string {
   let hash = 0
   for (let i = 0; i < category.length; i++) {
     hash = (hash * 31 + category.charCodeAt(i)) | 0
