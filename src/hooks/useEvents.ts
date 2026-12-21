@@ -147,6 +147,19 @@ export function useDeleteEvent() {
   })
 }
 
+export function useCloneEvent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ sourceId, overrides }: { sourceId: string; overrides?: Partial<Event> }) =>
+      eventsService.clone(sourceId, overrides ?? {}),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['events'] })
+      toast.success('Event cloned as draft')
+    },
+    onError: (err: Error) => toast.error(`Clone failed: ${err.message}`),
+  })
+}
+
 export function useCreateOperationPlan() {
   const qc = useQueryClient()
   const orgId = useAuthStore(s => s.profile?.organization_id)

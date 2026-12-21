@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { Header } from '../../components/layout/Header'
-import { Plus, Calendar, MapPin, Users, Loader2, Zap, UserCheck, MoreVertical, Pencil, Trash2, ChevronRight, ArchiveRestore, X } from 'lucide-react'
+import { Plus, Calendar, MapPin, Users, Loader2, Zap, UserCheck, MoreVertical, Pencil, Trash2, ChevronRight, ArchiveRestore, X, Copy } from 'lucide-react'
 import { formatDate } from '../../lib/utils'
 import { useNavigate } from 'react-router-dom'
-import { useEvents, useDeleteEvent, useRestoreEvent, useOperationPlans } from '../../hooks/useEvents'
+import { useEvents, useDeleteEvent, useRestoreEvent, useOperationPlans, useCloneEvent } from '../../hooks/useEvents'
 import { useRole } from '../../hooks/useRole'
 import { CreateEventModal } from './CreateEventModal'
 import { EditEventModal } from './EditEventModal'
@@ -17,6 +17,7 @@ function EventRowMenu({ event, onEdit }: { event: Event; onEdit: () => void }) {
   const btnRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const deleteEvent = useDeleteEvent()
+  const cloneEvent = useCloneEvent()
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -67,6 +68,13 @@ function EventRowMenu({ event, onEdit }: { event: Event; onEdit: () => void }) {
             className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <Pencil className="w-3.5 h-3.5 text-slate-400" /> Edit Event
+          </button>
+          <button
+            onClick={() => { setOpen(false); cloneEvent.mutate({ sourceId: event.id }) }}
+            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            disabled={cloneEvent.isPending}
+          >
+            <Copy className="w-3.5 h-3.5 text-slate-400" /> Clone Event
           </button>
           {!confirmDelete ? (
             <button

@@ -335,8 +335,10 @@ export type Database = {
       chat_channels: {
         Row: {
           archived_at: string | null
+          channel_type: string | null
           created_at: string
           created_by: string
+          event_id: string | null
           id: string
           name: string
           organization_id: string
@@ -346,8 +348,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          channel_type?: string | null
           created_at?: string
           created_by: string
+          event_id?: string | null
           id?: string
           name: string
           organization_id: string
@@ -356,8 +360,10 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          channel_type?: string | null
           created_at?: string
           created_by?: string
+          event_id?: string | null
           id?: string
           name?: string
           organization_id?: string
@@ -373,6 +379,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "chat_channels_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "chat_channels_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "chat_channels_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
@@ -384,6 +404,82 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          attachments: Json | null
+          body: string
+          channel_id: string
+          created_at: string | null
+          deleted_at: string | null
+          edited_at: string | null
+          id: string
+          organization_id: string
+          reply_to_id: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: Json | null
+          body: string
+          channel_id: string
+          created_at?: string | null
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          organization_id: string
+          reply_to_id?: string | null
+          sender_id: string
+        }
+        Update: {
+          attachments?: Json | null
+          body?: string
+          channel_id?: string
+          created_at?: string | null
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          organization_id?: string
+          reply_to_id?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -951,6 +1047,88 @@ export type Database = {
           },
         ]
       }
+      event_documents: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          event_id: string
+          file_name: string
+          file_size: number | null
+          file_url: string
+          id: string
+          mime_type: string | null
+          notes: string | null
+          organization_id: string
+          title: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          event_id: string
+          file_name: string
+          file_size?: number | null
+          file_url: string
+          id?: string
+          mime_type?: string | null
+          notes?: string | null
+          organization_id: string
+          title: string
+          uploaded_by: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          event_id?: string
+          file_name?: string
+          file_size?: number | null
+          file_url?: string
+          id?: string
+          mime_type?: string | null
+          notes?: string | null
+          organization_id?: string
+          title?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_documents_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_documents_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_documents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_documents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_documents_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_operation_plans: {
         Row: {
           budget: number | null
@@ -1281,6 +1459,344 @@ export type Database = {
           },
         ]
       }
+      event_risks: {
+        Row: {
+          category: string | null
+          contingency_plan: string | null
+          created_at: string | null
+          created_by: string
+          description: string | null
+          event_id: string
+          id: string
+          impact: number
+          likelihood: number
+          mitigation_plan: string | null
+          organization_id: string
+          owner_id: string | null
+          resolved_at: string | null
+          risk_score: number | null
+          status: string | null
+          title: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          contingency_plan?: string | null
+          created_at?: string | null
+          created_by: string
+          description?: string | null
+          event_id: string
+          id?: string
+          impact: number
+          likelihood: number
+          mitigation_plan?: string | null
+          organization_id: string
+          owner_id?: string | null
+          resolved_at?: string | null
+          risk_score?: never
+          status?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          contingency_plan?: string | null
+          created_at?: string | null
+          created_by?: string
+          description?: string | null
+          event_id?: string
+          id?: string
+          impact?: number
+          likelihood?: number
+          mitigation_plan?: string | null
+          organization_id?: string
+          owner_id?: string | null
+          resolved_at?: string | null
+          risk_score?: never
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_risks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_risks_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_risks_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_risks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_risks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_risks_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_runsheet_items: {
+        Row: {
+          actual_end: string | null
+          actual_start: string | null
+          category: string | null
+          created_at: string | null
+          created_by: string
+          depends_on_id: string | null
+          description: string | null
+          event_id: string
+          id: string
+          is_milestone: boolean | null
+          location: string | null
+          notes: string | null
+          operation_plan_id: string | null
+          organization_id: string
+          responsible_staff_id: string | null
+          scheduled_end: string
+          scheduled_start: string
+          sort_order: number | null
+          status: string | null
+          title: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actual_end?: string | null
+          actual_start?: string | null
+          category?: string | null
+          created_at?: string | null
+          created_by: string
+          depends_on_id?: string | null
+          description?: string | null
+          event_id: string
+          id?: string
+          is_milestone?: boolean | null
+          location?: string | null
+          notes?: string | null
+          operation_plan_id?: string | null
+          organization_id: string
+          responsible_staff_id?: string | null
+          scheduled_end: string
+          scheduled_start: string
+          sort_order?: number | null
+          status?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          actual_end?: string | null
+          actual_start?: string | null
+          category?: string | null
+          created_at?: string | null
+          created_by?: string
+          depends_on_id?: string | null
+          description?: string | null
+          event_id?: string
+          id?: string
+          is_milestone?: boolean | null
+          location?: string | null
+          notes?: string | null
+          operation_plan_id?: string | null
+          organization_id?: string
+          responsible_staff_id?: string | null
+          scheduled_end?: string
+          scheduled_start?: string
+          sort_order?: number | null
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_runsheet_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_depends_on_id_fkey"
+            columns: ["depends_on_id"]
+            isOneToOne: false
+            referencedRelation: "event_runsheet_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_operation_plan_id_fkey"
+            columns: ["operation_plan_id"]
+            isOneToOne: false
+            referencedRelation: "event_operation_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_operation_plan_id_fkey"
+            columns: ["operation_plan_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["plan_id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_runsheet_items_responsible_staff_id_fkey"
+            columns: ["responsible_staff_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_sponsors: {
+        Row: {
+          amount_received: number | null
+          company_name: string
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          contract_url: string | null
+          created_at: string | null
+          created_by: string
+          event_id: string
+          id: string
+          logo_url: string | null
+          notes: string | null
+          organization_id: string
+          package_value: number | null
+          status: string | null
+          tier: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_received?: number | null
+          company_name: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contract_url?: string | null
+          created_at?: string | null
+          created_by: string
+          event_id: string
+          id?: string
+          logo_url?: string | null
+          notes?: string | null
+          organization_id: string
+          package_value?: number | null
+          status?: string | null
+          tier?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          amount_received?: number | null
+          company_name?: string
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          contract_url?: string | null
+          created_at?: string | null
+          created_by?: string
+          event_id?: string
+          id?: string
+          logo_url?: string | null
+          notes?: string | null
+          organization_id?: string
+          package_value?: number | null
+          status?: string | null
+          tier?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_sponsors_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_sponsors_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_sponsors_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_sponsors_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_sponsors_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_staff_assignments: {
         Row: {
           checked_in_at: string | null
@@ -1350,6 +1866,152 @@ export type Database = {
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_survey_responses: {
+        Row: {
+          answers: NonNullable<Json>
+          event_id: string
+          id: string
+          nps_score: number | null
+          organization_id: string
+          respondent_email: string | null
+          respondent_name: string | null
+          submitted_at: string | null
+          survey_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          event_id: string
+          id?: string
+          nps_score?: number | null
+          organization_id: string
+          respondent_email?: string | null
+          respondent_name?: string | null
+          submitted_at?: string | null
+          survey_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          event_id?: string
+          id?: string
+          nps_score?: number | null
+          organization_id?: string
+          respondent_email?: string | null
+          respondent_name?: string | null
+          submitted_at?: string | null
+          survey_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_survey_responses_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_survey_responses_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_survey_responses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_survey_responses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_survey_responses_survey_id_fkey"
+            columns: ["survey_id"]
+            isOneToOne: false
+            referencedRelation: "event_surveys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_surveys: {
+        Row: {
+          created_at: string | null
+          created_by: string
+          event_id: string
+          id: string
+          is_active: boolean | null
+          organization_id: string
+          questions: NonNullable<Json>
+          title: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          created_by: string
+          event_id: string
+          id?: string
+          is_active?: boolean | null
+          organization_id: string
+          questions?: NonNullable<Json>
+          title?: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string
+          event_id?: string
+          id?: string
+          is_active?: boolean | null
+          organization_id?: string
+          questions?: NonNullable<Json>
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_surveys_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_surveys_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_surveys_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_surveys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_surveys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2237,6 +2899,74 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          action_url: string | null
+          body: string | null
+          created_at: string | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          is_read: boolean | null
+          organization_id: string
+          read_at: string | null
+          title: string
+          type: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_url?: string | null
+          body?: string | null
+          created_at?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          is_read?: boolean | null
+          organization_id: string
+          read_at?: string | null
+          title: string
+          type?: string | null
+          user_id: string
+        }
+        Update: {
+          action_url?: string | null
+          body?: string | null
+          created_at?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          is_read?: boolean | null
+          organization_id?: string
+          read_at?: string | null
+          title?: string
+          type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3809,6 +4539,74 @@ export type Database = {
           },
         ]
       }
+      sponsor_deliverables: {
+        Row: {
+          category: string | null
+          completed_at: string | null
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          sponsor_id: string
+          status: string | null
+          title: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          sponsor_id: string
+          status?: string | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          completed_at?: string | null
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          sponsor_id?: string
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sponsor_deliverables_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sponsor_deliverables_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sponsor_deliverables_sponsor_id_fkey"
+            columns: ["sponsor_id"]
+            isOneToOne: false
+            referencedRelation: "event_sponsors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_invites: {
         Row: {
           created_at: string
@@ -4987,6 +5785,107 @@ export type Database = {
             columns: ["tour_id"]
             isOneToOne: false
             referencedRelation: "event_tours"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_contracts: {
+        Row: {
+          contract_value: number | null
+          created_at: string | null
+          created_by: string
+          document_url: string | null
+          end_date: string | null
+          event_id: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          paid_amount: number | null
+          payment_terms: string | null
+          start_date: string | null
+          status: string | null
+          title: string
+          updated_at: string | null
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contract_value?: number | null
+          created_at?: string | null
+          created_by: string
+          document_url?: string | null
+          end_date?: string | null
+          event_id?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          paid_amount?: number | null
+          payment_terms?: string | null
+          start_date?: string | null
+          status?: string | null
+          title: string
+          updated_at?: string | null
+          vendor_id: string
+        }
+        Update: {
+          contract_value?: number | null
+          created_at?: string | null
+          created_by?: string
+          document_url?: string | null
+          end_date?: string | null
+          event_id?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          paid_amount?: number | null
+          payment_terms?: string | null
+          start_date?: string | null
+          status?: string | null
+          title?: string
+          updated_at?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_contracts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_contracts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "event_readiness_summary"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "vendor_contracts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_contracts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_contracts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "public_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_contracts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]

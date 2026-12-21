@@ -1159,3 +1159,231 @@ export interface ProjectChannelReport {
   created_at: string
   updated_at: string
 }
+
+// ─── Chat Messages (042) ──────────────────────────────────────────────────
+
+export interface ChatMessage {
+  id: UUID
+  channel_id: UUID
+  sender_id: UUID
+  organization_id: UUID
+  body: string
+  reply_to_id?: UUID | null
+  attachments: { url: string; name: string; type?: string }[]
+  edited_at?: string | null
+  deleted_at?: string | null
+  created_at: string
+  sender?: ProfileRef
+}
+
+// ─── Runsheet / Run of Show (042) ─────────────────────────────────────────
+
+export type RunsheetCategory =
+  | 'ceremony' | 'keynote' | 'breakout' | 'setup' | 'teardown'
+  | 'catering' | 'av_tech' | 'logistics' | 'entertainment'
+  | 'registration' | 'networking' | 'break' | 'general' | 'custom'
+
+export type RunsheetStatus = 'upcoming' | 'in_progress' | 'completed' | 'delayed' | 'skipped' | 'cancelled'
+
+export interface EventRunsheetItem {
+  id: UUID
+  event_id: UUID
+  operation_plan_id?: UUID | null
+  organization_id: UUID
+  title: string
+  description?: string | null
+  scheduled_start: string
+  scheduled_end: string
+  actual_start?: string | null
+  actual_end?: string | null
+  location?: string | null
+  category: RunsheetCategory
+  responsible_staff_id?: UUID | null
+  responsible_staff?: ProfileRef
+  status: RunsheetStatus
+  sort_order: number
+  notes?: string | null
+  is_milestone: boolean
+  depends_on_id?: UUID | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+// ─── Sponsor Management (042) ─────────────────────────────────────────────
+
+export type SponsorTier = 'title' | 'platinum' | 'gold' | 'silver' | 'bronze' | 'media' | 'in_kind' | 'custom'
+export type SponsorStatus = 'prospect' | 'pitched' | 'negotiating' | 'confirmed' | 'fulfilled' | 'lost'
+
+export interface EventSponsor {
+  id: UUID
+  event_id: UUID
+  organization_id: UUID
+  company_name: string
+  contact_name?: string | null
+  contact_email?: string | null
+  contact_phone?: string | null
+  tier: SponsorTier
+  package_value: number
+  amount_received: number
+  status: SponsorStatus
+  logo_url?: string | null
+  contract_url?: string | null
+  notes?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+export type DeliverableCategory =
+  | 'logo_placement' | 'booth' | 'speaking_slot' | 'branded_material'
+  | 'social_media' | 'email_blast' | 'banner' | 'program_listing'
+  | 'vip_access' | 'naming_rights' | 'other'
+
+export type DeliverableStatus = 'pending' | 'in_progress' | 'delivered' | 'verified'
+
+export interface SponsorDeliverable {
+  id: UUID
+  sponsor_id: UUID
+  organization_id: UUID
+  title: string
+  description?: string | null
+  category: DeliverableCategory
+  status: DeliverableStatus
+  due_date?: string | null
+  completed_at?: string | null
+  notes?: string | null
+  created_at: string
+  updated_at: string
+}
+
+// ─── Notifications (042) ──────────────────────────────────────────────────
+
+export type NotificationType =
+  | 'info' | 'task_assigned' | 'task_completed' | 'shortage_alert'
+  | 'approval_needed' | 'approval_resolved' | 'chat_mention'
+  | 'event_update' | 'deadline_approaching' | 'sponsor_update'
+  | 'checklist_update' | 'team_assignment' | 'system'
+
+export interface AppNotification {
+  id: UUID
+  organization_id: UUID
+  user_id: UUID
+  title: string
+  body?: string | null
+  type: NotificationType
+  entity_type?: string | null
+  entity_id?: UUID | null
+  is_read: boolean
+  read_at?: string | null
+  action_url?: string | null
+  created_at: string
+}
+
+// ─── Risk Register (042) ──────────────────────────────────────────────────
+
+export type RiskCategory =
+  | 'operational' | 'financial' | 'weather' | 'safety' | 'technical'
+  | 'vendor' | 'legal' | 'reputational' | 'logistics' | 'other'
+
+export type RiskStatus = 'identified' | 'mitigating' | 'accepted' | 'resolved' | 'occurred'
+
+export interface EventRisk {
+  id: UUID
+  event_id: UUID
+  organization_id: UUID
+  title: string
+  description?: string | null
+  category: RiskCategory
+  likelihood: number
+  impact: number
+  risk_score: number
+  mitigation_plan?: string | null
+  contingency_plan?: string | null
+  owner_id?: UUID | null
+  owner?: ProfileRef
+  status: RiskStatus
+  resolved_at?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+// ─── Event Documents (042) ────────────────────────────────────────────────
+
+export type DocumentCategory =
+  | 'contract' | 'permit' | 'insurance' | 'floor_plan' | 'sop'
+  | 'runbook' | 'creative' | 'invoice' | 'receipt' | 'general'
+
+export interface EventDocument {
+  id: UUID
+  event_id: UUID
+  organization_id: UUID
+  title: string
+  file_url: string
+  file_name: string
+  file_size?: number | null
+  mime_type?: string | null
+  category: DocumentCategory
+  uploaded_by: UUID
+  uploader?: ProfileRef
+  notes?: string | null
+  created_at: string
+}
+
+// ─── Vendor Contracts (042) ───────────────────────────────────────────────
+
+export type ContractStatus = 'draft' | 'sent' | 'signed' | 'active' | 'completed' | 'cancelled'
+
+export interface VendorContract {
+  id: UUID
+  vendor_id: UUID
+  event_id?: UUID | null
+  organization_id: UUID
+  title: string
+  contract_value?: number | null
+  paid_amount: number
+  payment_terms?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  document_url?: string | null
+  status: ContractStatus
+  notes?: string | null
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+// ─── Post-Event Surveys (042) ─────────────────────────────────────────────
+
+export interface SurveyQuestion {
+  id: string
+  type: 'text' | 'rating' | 'nps' | 'multiple_choice' | 'yes_no'
+  label: string
+  options?: string[]
+  required?: boolean
+}
+
+export interface EventSurvey {
+  id: UUID
+  event_id: UUID
+  organization_id: UUID
+  title: string
+  questions: SurveyQuestion[]
+  is_active: boolean
+  created_by: UUID
+  created_at: string
+  updated_at: string
+}
+
+export interface EventSurveyResponse {
+  id: UUID
+  survey_id: UUID
+  event_id: UUID
+  organization_id: UUID
+  respondent_name?: string | null
+  respondent_email?: string | null
+  answers: Record<string, unknown>
+  nps_score?: number | null
+  submitted_at: string
+}

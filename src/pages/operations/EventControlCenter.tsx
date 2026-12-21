@@ -7,7 +7,8 @@ import { ActivityFeed } from '../../components/ui/ActivityFeed'
 import { PriorityBadge, ShortageStatusBadge } from '../../components/ui/Badge'
 import {
   ClipboardList, AlertTriangle, CheckCircle2, Clock,
-  ChevronRight, RefreshCw, ArrowLeft, XCircle, Loader2, Flag, Lock, IndianRupee, TrendingUp, Megaphone, Map, Users
+  ChevronRight, RefreshCw, ArrowLeft, XCircle, Loader2, Flag, Lock, IndianRupee, TrendingUp, Megaphone, Map, Users,
+  Timer, Handshake, ShieldAlert, FileText, MessageSquare, ClipboardPen,
 } from 'lucide-react'
 import { cn, formatDateTime } from '../../lib/utils'
 import type { EventPhase, ItemStatus } from '../../types'
@@ -24,6 +25,13 @@ import { TourSelector } from './TourSelector'
 import { UpsellPanel } from './UpsellPanel'
 import { BudgetApprovalPanel } from './BudgetApprovalPanel'
 import { EventProjectsPanel } from './EventProjectsPanel'
+import { RunsheetPanel } from './RunsheetPanel'
+import { SponsorPanel } from './SponsorPanel'
+import { StaffAssignmentsPanel } from './StaffAssignmentsPanel'
+import { RiskRegisterPanel } from './RiskRegisterPanel'
+import { EventDocumentsPanel } from './EventDocumentsPanel'
+import { EventChatPanel } from './EventChatPanel'
+import { SurveyPanel } from './SurveyPanel'
 
 type FilterTab = 'all' | 'pending' | 'completed' | 'shortage' | 'critical'
 
@@ -478,10 +486,58 @@ export function EventControlCenter() {
           )}
         </div>
 
+        {/* Staff Assignments */}
+        {ev && plan && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <Users className="w-4 h-4 text-brand-500" /> Team Assignments
+              </h2>
+            </div>
+            <StaffAssignmentsPanel eventId={ev.id} operationPlanId={plan.id} isAdmin={isAdmin()} />
+          </div>
+        )}
+
+        {/* Runsheet / Run of Show */}
+        {ev && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <Timer className="w-4 h-4 text-orange-500" /> Runsheet / Run of Show
+              </h2>
+            </div>
+            <RunsheetPanel eventId={ev.id} operationPlanId={plan?.id} isAdmin={isAdmin()} />
+          </div>
+        )}
+
+        {/* Event Chat */}
+        {ev && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-brand-500" /> Event Chat
+              </h2>
+            </div>
+            <EventChatPanel eventId={ev.id} eventTitle={ev.title} />
+          </div>
+        )}
+
         {/* Projects — execution, so it sits above the financial panels */}
         {ev && (
           <div className="card p-5">
             <EventProjectsPanel eventId={ev.id} eventTitle={ev.title} canCreate={isAdmin()} />
+          </div>
+        )}
+
+        {/* Sponsors */}
+        {ev && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <Handshake className="w-4 h-4 text-purple-500" /> Sponsors
+              </h2>
+            </div>
+            <SponsorPanel eventId={ev.id} isAdmin={isAdmin()} />
           </div>
         )}
 
@@ -566,6 +622,42 @@ export function EventControlCenter() {
               </h2>
             </div>
             <UpsellPanel eventId={ev.id} isAdmin={isAdmin()} />
+          </div>
+        )}
+
+        {/* Risk Register */}
+        {ev && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-red-500" /> Risk Register
+              </h2>
+            </div>
+            <RiskRegisterPanel eventId={ev.id} isAdmin={isAdmin()} />
+          </div>
+        )}
+
+        {/* Event Documents */}
+        {ev && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <FileText className="w-4 h-4 text-slate-500" /> Documents
+              </h2>
+            </div>
+            <EventDocumentsPanel eventId={ev.id} isAdmin={isAdmin()} />
+          </div>
+        )}
+
+        {/* Post-Event Surveys */}
+        {ev && (
+          <div className="card p-5">
+            <div className="section-header mb-4">
+              <h2 className="section-title flex items-center gap-2">
+                <ClipboardPen className="w-4 h-4 text-emerald-500" /> Post-Event Surveys
+              </h2>
+            </div>
+            <SurveyPanel eventId={ev.id} isAdmin={isAdmin()} />
           </div>
         )}
 

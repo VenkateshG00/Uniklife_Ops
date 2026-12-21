@@ -53,6 +53,27 @@ export const eventsService = {
     if (error) throw error
   },
 
+  async clone(sourceId: string, overrides: Partial<Event>) {
+    const source = await eventsService.get(sourceId)
+    const clonePayload: Partial<Event> = {
+      organization_id: source.organization_id,
+      title: `${source.title} (Copy)`,
+      category: source.category,
+      description: source.description,
+      venue_name: source.venue_name,
+      venue_address: source.venue_address,
+      location_link: source.location_link,
+      expected_attendees: source.expected_attendees,
+      event_manager_id: source.event_manager_id,
+      office_coordinator_id: source.office_coordinator_id,
+      status: 'draft',
+      phase: 'planning',
+      budget: source.budget,
+      ...overrides,
+    }
+    return eventsService.create(clonePayload)
+  },
+
   async upcoming(organizationId: string, days = 14) {
     const cutoff = new Date(Date.now() + days * 86400000).toISOString()
     const { data, error } = await supabase

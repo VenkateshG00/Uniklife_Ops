@@ -1,6 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../stores/authStore'
+import { notificationsService } from '../services/notifications'
+import type { AppNotification } from '../types'
 
 export interface NotificationItem {
   id: string
@@ -183,4 +186,71 @@ export function useNotifications() {
     staleTime: 30_000,
     enabled: !!orgId,
   })
+}
+
+// ─── Persistent notifications (042 table-backed) ────────────────────────────
+
+export function usePersistentNotifications() {
+  const userId = useAuthStore((s) => s.profile?.id ?? '')
+  return useQuery({
+    queryKey: ['persistent-notifications', userId],
+    queryFn: () => notificationsService.list(userId),
+    enabled: !!userId,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useUnreadNotificationCount() {
+  const userId = useAuthStore((s) => s.profile?.id ?? '')
+  return useQuery({
+    queryKey: ['notifications-unread', userId],
+    queryFn: () => notificationsService.unreadCount(userId),
+    enabled: !!userId,
+    refetchInterval: 30_000,
+  })
+}
+
+export function useMarkNotificationRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => notificationsService.markRead(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['persistent-notifications'] })
+      qc.invalidateQueries({ queryKey: ['notifications-unread'] })
+    },
+  })
+}
+
+export function useMarkAllNotificationsRead() {
+  const qc = useQueryClient()
+  const userId = useAuthStore((s) => s.profile?.id ?? '')
+  return useMutation({
+    mutationFn: () => notificationsService.markAllRead(userId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['persistent-notifications'] })
+      qc.invalidateQueries({ queryKey: ['notifications-unread'] })
+    },
+  })
+}
+
+export function useNotificationRealtime() {
+  const qc = useQueryClient()
+  const userId = useAuthStore((s) => s.profile?.id ?? '')
+  const subRef = useRef<ReturnType<typeof notificationsService.subscribeToNotifications> | null>(null)
+
+  const handleNew = useCallback(
+    (_n: AppNotification) => {
+      qc.invalidateQueries({ queryKey: ['persistent-notifications', userId] })
+      qc.invalidateQueries({ queryKey: ['notifications-unread', userId] })
+    },
+    [qc, userId]
+  )
+
+  useEffect(() => {
+    if (!userId) return
+    subRef.current = notificationsService.subscribeToNotifications(userId, handleNew)
+    return () => {
+      subRef.current?.unsubscribe()
+    }
+  }, [userId, handleNew])
 }
