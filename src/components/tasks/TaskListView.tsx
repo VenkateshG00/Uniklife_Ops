@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import {
   Search, List, LayoutGrid, GanttChartSquare, CalendarDays, SlidersHorizontal,
   Settings2, Plus, Mic, ChevronDown, ChevronRight, Play, HelpCircle,
-  CheckCircle2, Loader2, Bell, BellOff, Hand, Undo2, type LucideIcon,
+  CheckCircle2, Loader2, Bell, BellOff, Hand, Undo2, GitBranch, Clock,
+  type LucideIcon,
 } from 'lucide-react'
 import { format, isToday, isTomorrow, isThisWeek, parseISO } from 'date-fns'
 import { cn } from '../../lib/utils'
@@ -78,6 +79,30 @@ const VIEW_MODES: { id: TaskViewMode; icon: LucideIcon; label: string }[] = [
 
 const GROUP_ORDER = ['Overdue', 'Today', 'Tomorrow', 'This week', 'Later', 'No date', 'Completed'] as const
 type GroupName = typeof GROUP_ORDER[number]
+
+const ASSIGNEE_COLORS = [
+  'bg-blue-600', 'bg-violet-600', 'bg-emerald-600', 'bg-amber-600',
+  'bg-rose-600', 'bg-cyan-600', 'bg-indigo-600', 'bg-teal-600',
+]
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+
+function assigneeColor(id: string): string {
+  let hash = 0
+  for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0
+  return ASSIGNEE_COLORS[Math.abs(hash) % ASSIGNEE_COLORS.length]
+}
+
+function smartDate(d: Date, now: Date): string {
+  if (isToday(d)) return format(d, 'h:mm a')
+  if (isTomorrow(d)) return `Tomorrow, ${format(d, 'h:mm a')}`
+  if (d < now) return format(d, 'd MMM, h:mm a')
+  if (isThisWeek(d, { weekStartsOn: 1 })) return format(d, 'EEE, h:mm a')
+  return format(d, 'd MMM, h:mm a')
+}
 
 function parse(date?: string | null) {
   if (!date) return null
@@ -610,11 +635,18 @@ export function TaskListView({
                            instead of opening: one primary action at a time. */
                         {...rowInteraction(task)}
                         className={cn(
-                          'flex items-center gap-3 py-3 px-1 border-b border-slate-100 dark:border-slate-700/60 transition-colors',
+                          'flex items-center gap-3 py-3 px-3 border-b border-slate-100 dark:border-slate-700/60 transition-colors rounded-lg',
                           'hover:bg-slate-50 dark:hover:bg-slate-700/40',
+                          overdue && !done && 'bg-red-50/50 dark:bg-red-950/10',
                           (bulk.active || onOpenTask) && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-inset',
                           bulk.active && bulk.isSelected(task.id) && 'bg-brand-50/60 dark:bg-brand-950/30',
                         )}
+                        style={!done ? { borderLeft: `3px solid ${
+                          task.priority === 'critical' ? '#ef4444' :
+                          task.priority === 'high' ? '#f97316' :
+                          task.priority === 'medium' ? '#fbbf24' :
+                          '#cbd5e1'
+                        }` } : undefined}
                       >
                         {bulk.active && (
                           <input
@@ -643,31 +675,54 @@ export function TaskListView({
                           {done && <CheckCircle2 className="w-3 h-3" />}
                         </button>
 
-                        <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', PRIORITY_DOT[task.priority] ?? PRIORITY_DOT.medium)} />
+                        <span className={cn('w-2 h-2 rounded-full shrink-0', PRIORITY_DOT[task.priority] ?? PRIORITY_DOT.medium)} />
 
-                        <span className={cn(
-                          'flex-1 min-w-0 truncate text-sm font-semibold',
-                          done
-                            ? 'line-through text-slate-400 dark:text-slate-500'
-                            : 'text-slate-900 dark:text-slate-100',
-                        )}>
-                          {task.title}
-                        </span>
+                        <div className="flex-1 min-w-0 flex items-center gap-2">
+                          <span className={cn(
+                            'truncate text-sm font-semibold',
+                            done
+                              ? 'line-through text-slate-400 dark:text-slate-500'
+                              : 'text-slate-900 dark:text-slate-100',
+                          )}>
+                            {task.title}
+                          </span>
 
-                        <span className="hidden lg:inline text-xs text-slate-400 shrink-0">One-time</span>
+                          {(task.subtasks?.[0]?.count ?? 0) > 0 && (
+                            <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] text-slate-400 dark:text-slate-500 shrink-0" title={`${task.subtasks[0].count} sub-task${task.subtasks[0].count === 1 ? '' : 's'}`}>
+                              <GitBranch className="w-3 h-3" aria-hidden="true" />
+                              {task.subtasks[0].count}
+                            </span>
+                          )}
+                        </div>
 
-                        {task.profiles?.full_name && (
-                          <span className="hidden md:inline text-xs text-slate-500 dark:text-slate-400 shrink-0 max-w-[10rem] truncate">
-                            {task.profiles.full_name}
+                        {task.projects?.name && (
+                          <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 dark:text-slate-500 shrink-0 max-w-[8rem] truncate rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5">
+                            {task.projects.name}
+                          </span>
+                        )}
+
+                        {task.profiles?.full_name ? (
+                          <span className="hidden md:inline-flex items-center gap-1.5 shrink-0" title={task.profiles.full_name}>
+                            <span className={cn('w-5 h-5 rounded-full text-white text-[9px] font-bold flex items-center justify-center', assigneeColor(task.assigned_to_id ?? ''))}>
+                              {initialsOf(task.profiles.full_name)}
+                            </span>
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-300 max-w-[7rem] truncate">
+                              {task.profiles.full_name}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="hidden md:inline text-[11px] text-slate-300 dark:text-slate-600 shrink-0 italic">
+                            Unassigned
                           </span>
                         )}
 
                         {deadline && (
                           <span className={cn(
-                            'text-xs shrink-0 tabular-nums',
+                            'hidden sm:inline-flex items-center gap-1 text-xs shrink-0 tabular-nums',
                             overdue ? 'text-red-500 font-semibold' : 'text-slate-400',
                           )}>
-                            {format(deadline, 'd MMM, h:mm a')}
+                            <Clock className="w-3 h-3" aria-hidden="true" />
+                            {smartDate(deadline, now)}
                           </span>
                         )}
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownAZ, ArrowUpAZ } from 'lucide-react'
 import { TaskListView } from '../../components/tasks/TaskListView'
+import { TaskDetailPanel } from '../../components/tasks/TaskDetailPanel'
 import { useOrgApprovals } from '../../hooks/useApproval'
 import { formatCurrency } from '../../lib/utils'
 
@@ -8,6 +9,7 @@ type SortDir = 'asc' | 'desc'
 
 export function TaskApprovalsPage() {
   const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
   const { data: raw = [], isLoading } = useOrgApprovals()
 
   // Budget approvals are shaped into the row contract TaskListView renders.
@@ -51,7 +53,8 @@ export function TaskApprovalsPage() {
   )
 
   return (
-    <>      <main className="p-4 md:p-6 max-w-[1600px] w-full mx-auto">
+    <>
+      <main className="p-4 md:p-6 max-w-[1600px] w-full mx-auto">
         <TaskListView
           showHeaderActions
           title="Approvals"
@@ -62,8 +65,15 @@ export function TaskApprovalsPage() {
           headerActions={headerActions}
           emptyTitle="No approvals waiting"
           emptyDescription="New approval requests will appear here."
+          onOpenTask={t => setOpenTaskId(t.id)}
         />
       </main>
+
+      <TaskDetailPanel
+        taskId={openTaskId}
+        onClose={() => setOpenTaskId(null)}
+        onOpenTask={setOpenTaskId}
+      />
     </>
   )
 }

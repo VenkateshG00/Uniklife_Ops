@@ -3,8 +3,9 @@ import type { EventTask, TaskStatus } from '../types'
 
 // `email` on the profile comes from migration 033; `projects(name)` labels a
 // task's container so Insights can group by project without a second lookup.
+// `subtask_count` is a computed aggregate the list view needs for inline progress.
 const ORG_SELECT =
-  '*, profiles!assigned_to_id(full_name, job_title, email), events(title, start_datetime), projects(name)'
+  '*, profiles!assigned_to_id(full_name, job_title, email), events(title, start_datetime), projects(name), subtasks:event_tasks!parent_task_id(count)'
 
 export const tasksService = {
   /** Top-level tasks only — sub-tasks are shown nested in the detail panel. */
