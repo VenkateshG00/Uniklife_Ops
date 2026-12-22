@@ -1,9 +1,11 @@
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { useUiStore } from '../../stores/uiStore'
 import { useRealtimeSync } from '../../hooks/useRealtimeSync'
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { GlobalSearchModal } from '../search/GlobalSearchModal'
+import { KeyboardShortcutsDialog } from '../KeyboardShortcutsDialog'
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 
 export function AppLayout() {
   const {
@@ -12,6 +14,18 @@ export function AppLayout() {
   } = useUiStore()
   useRealtimeSync()
   const location = useLocation()
+  const navigate = useNavigate()
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+
+  const onNewTask = useCallback(() => {
+    navigate('/tasks')
+  }, [navigate])
+
+  const onToggleHelp = useCallback(() => {
+    setShortcutsOpen(v => !v)
+  }, [])
+
+  useKeyboardShortcuts({ onNewTask, onToggleHelp })
 
   // Close mobile sidebar on route change
   useEffect(() => {
@@ -92,6 +106,10 @@ export function AppLayout() {
       <GlobalSearchModal
         open={globalSearchOpen}
         onClose={() => setGlobalSearchOpen(false)}
+      />
+      <KeyboardShortcutsDialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
       />
     </div>
   )

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   Search, List, LayoutGrid, GanttChartSquare, CalendarDays, SlidersHorizontal,
   Settings2, Plus, Mic, ChevronDown, ChevronRight, Play, HelpCircle,
-  CheckCircle2, Loader2, Bell, BellOff, Hand, Undo2, GitBranch, Clock,
+  CheckCircle2, Bell, BellOff, Hand, Undo2, GitBranch, Clock,
   type LucideIcon,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { useBulkSelect } from '../../hooks/useBulkSelect'
 import { exportToExcel } from '../../lib/exportExcel'
 import { printTaskList } from '../../lib/printTasks'
 
+import { TableSkeleton } from '../ui/Skeleton'
 import { TaskBoard, type BoardGroupBy } from './TaskBoard'
 import { HeaderActions } from '../layout/HeaderActions'
 import { AddTaskMenu } from './AddTaskMenu'
@@ -613,11 +614,7 @@ export function TaskListView({
             )}
 
             {/* Loading */}
-            {isLoading && (
-              <div className="flex items-center justify-center py-16 text-slate-400 gap-2">
-                <Loader2 className="w-5 h-5 animate-spin" /> Loading tasks…
-              </div>
-            )}
+            {isLoading && <TableSkeleton rows={8} />}
 
             {/* i) Empty */}
             {!isLoading && groups.length === 0 && (

@@ -21,6 +21,7 @@ import { ImportantUpdates, type UpdateItem } from '../../components/ui/Important
 import { QuickActionsPanel, type QuickActionItem } from '../../components/ui/QuickActionsPanel'
 import { WeeklyProgress } from '../../components/ui/WeeklyProgress'
 import { TaskWidgets } from '../../components/dashboard/TaskWidgets'
+import { CardSkeleton } from '../../components/ui/Skeleton'
 
 import { useEvents, useOperationPlans } from '../../hooks/useEvents'
 import { useTasksByOrg } from '../../hooks/useTasks'
@@ -65,7 +66,7 @@ export function DashboardPage() {
   const { data: plans = [] } = useOperationPlans()
   // Includes sub-tasks so these figures match Insights. An overdue sub-task is
   // real work and should still surface in Focus.
-  const { data: tasks = [] } = useTasksByOrg({ includeSubtasks: true })
+  const { data: tasks = [], isLoading: tasksLoading } = useTasksByOrg({ includeSubtasks: true })
   const { data: shortages = [] } = useShortagesByOrg()
   const { data: activity = [] } = useRecentActivity()
 
@@ -414,7 +415,13 @@ export function DashboardPage() {
         />
 
         {/* Task widgets */}
-        <TaskWidgets tasks={tasks as any[]} userId={userId} scope={scope} />
+        {tasksLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }, (_, i) => <CardSkeleton key={i} />)}
+          </div>
+        ) : (
+          <TaskWidgets tasks={tasks as any[]} userId={userId} scope={scope} />
+        )}
 
         {/* Apps */}
         <AppsGrid

@@ -5,6 +5,7 @@ import { Toaster } from 'react-hot-toast'
 import { useAuthInit } from './hooks/useAuth'
 import { useAuthStore } from './stores/authStore'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { ModuleErrorBoundary } from './components/ModuleErrorBoundary'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { useRecurrenceExecutor } from './hooks/useRecurrenceExecutor'
 import { useOfflineSync } from './hooks/useOfflineSync'
@@ -149,15 +150,15 @@ export default function App() {
             {/* Index: role-based landing */}
             <Route index element={<RoleLanding />} />
 
-            <Route path="events" element={<EventsPage />} />
+            <Route path="events" element={<ModuleErrorBoundary module="Events"><EventsPage /></ModuleErrorBoundary>} />
 
             <Route path="operations">
-              <Route index element={<OperationsListPage />} />
+              <Route index element={<ModuleErrorBoundary module="Operations"><OperationsListPage /></ModuleErrorBoundary>} />
               <Route path="new" element={<NewOperationPlanRedirect />} />
-              <Route path=":id" element={<EventControlCenter />} />
-              <Route path=":id/shortage" element={<ShortageRequestPage />} />
-              <Route path=":id/checklist" element={<ChecklistManagerPage />} />
-              <Route path=":id/tasks" element={<OperationTasksPage />} />
+              <Route path=":id" element={<ModuleErrorBoundary module="Operations"><EventControlCenter /></ModuleErrorBoundary>} />
+              <Route path=":id/shortage" element={<ModuleErrorBoundary module="Operations"><ShortageRequestPage /></ModuleErrorBoundary>} />
+              <Route path=":id/checklist" element={<ModuleErrorBoundary module="Operations"><ChecklistManagerPage /></ModuleErrorBoundary>} />
+              <Route path=":id/tasks" element={<ModuleErrorBoundary module="Operations"><OperationTasksPage /></ModuleErrorBoundary>} />
             </Route>
 
             <Route path="tours/:tourId" element={<RoleGuard roles={ADMIN_ROLES}><TourPnLPage /></RoleGuard>} />
@@ -170,7 +171,7 @@ export default function App() {
             <Route path="attendees" element={<AttendeesPage />} />
             <Route path="scanner"   element={<QRScannerPage />} />
             {/* Tasks module — second-level nav */}
-            <Route path="tasks" element={<TasksLayout />}>
+            <Route path="tasks" element={<ModuleErrorBoundary module="Tasks"><TasksLayout /></ModuleErrorBoundary>}>
               <Route index                 element={<MyTasksPage />} />
               <Route path="insights"       element={<TaskInsightsPage />} />
               <Route path="approvals"      element={<TaskApprovalsPage />} />
@@ -198,19 +199,19 @@ export default function App() {
             <Route path="vendors"        element={<RoleGuard roles={ADMIN_ROLES}><VendorsPage /></RoleGuard>} />
             <Route path="templates" element={<RoleGuard roles={ADMIN_ROLES}><TemplatesPage /></RoleGuard>} />
             <Route path="shortages" element={<RoleGuard roles={FIELD_ROLES}><ShortagesPage /></RoleGuard>} />
-            <Route path="reports"   element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ReportsPage /></RoleGuard>} />
-            <Route path="reports/program-history" element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ProgramHistoryPage /></RoleGuard>} />
+            <Route path="reports"   element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ModuleErrorBoundary module="Reports"><ReportsPage /></ModuleErrorBoundary></RoleGuard>} />
+            <Route path="reports/program-history" element={<RoleGuard roles={['super_admin','event_manager','office_staff','onsite_staff']}><ModuleErrorBoundary module="Reports"><ProgramHistoryPage /></ModuleErrorBoundary></RoleGuard>} />
             <Route path="settings"  element={<SettingsPage />} />
 
             {/* Rail destinations shipping in later phases. Phases 1-4 (Dashboard
                 Redesign, Dark Mode, Kanban Board, Global Search) are done;
                 these pick up the numbering from 5. */}
-            <Route path="calendar" element={<CalendarPage />} />
+            <Route path="calendar" element={<ModuleErrorBoundary module="Calendar"><CalendarPage /></ModuleErrorBoundary>} />
             <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 6" />} />
             <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 7" />} />
-            <Route path="hrms"     element={<HrmsPage />} />
+            <Route path="hrms"     element={<ModuleErrorBoundary module="HRMS"><HrmsPage /></ModuleErrorBoundary>} />
             <Route path="lms"      element={<PlaceholderPage title="LMS"      subtitle="Crew training, briefings and certifications." phase="Phase 9" />} />
-            <Route path="masters"  element={<MastersPage />} />
+            <Route path="masters"  element={<ModuleErrorBoundary module="Masters"><MastersPage /></ModuleErrorBoundary>} />
             <Route path="support"  element={<PlaceholderPage title="Support"  subtitle="Help articles and contact options." phase="Phase 10" />} />
           </Route>
 

@@ -2,6 +2,7 @@ import { supabase } from '../../../lib/supabase'
 import { tasksService } from '../../../services/tasks'
 import { taskChecklistService, taskFollowerService, taskTagLinkService } from '../../../services/taskContent'
 import { taskActivityService } from '../../../services/taskActivity'
+import { taskDraftSchema } from './taskDraftSchema'
 import type { EventTask } from '../../../types'
 import type { SubmitFailure, TaskDraft } from './types'
 
@@ -34,6 +35,14 @@ export async function submitDraft(
   parentTaskId?: string,
 ): Promise<SubmitResult> {
   const failures: SubmitFailure[] = []
+
+  const validation = taskDraftSchema.safeParse(draft)
+  if (!validation.success) {
+    return {
+      task: null,
+      failures: validation.error.issues.map(i => ({ step: 'Validation', message: i.message })),
+    }
+  }
 
   const payload: Partial<EventTask> = {
     title: draft.title.trim(),
