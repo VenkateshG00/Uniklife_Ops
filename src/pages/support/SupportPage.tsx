@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import {
   HelpCircle, Mail, Phone, MessageCircle, ChevronDown,
-  Clock, CheckCircle2, AlertCircle, ExternalLink,
+  Clock, CheckCircle2, AlertCircle, ExternalLink, Plus, Send,
 } from 'lucide-react'
 import { Header } from '../../components/layout/Header'
 import { cn } from '../../lib/utils'
+import { useTickets, useCreateTicket, useResolveTicket } from '../../hooks/useSupport'
+import { TableSkeleton } from '../../components/ui/Skeleton'
+import type { SupportTicket } from '../../services/support'
 
 type Tab = 'help' | 'contact' | 'tickets'
 
@@ -62,34 +65,24 @@ const CONTACT_CARDS = [
   { icon: ExternalLink, title: 'Documentation', detail: 'docs.uniklife.com', sub: 'Guides, API docs & tutorials', color: 'text-amber-500' },
 ]
 
-type TicketStatus = 'open' | 'pending' | 'resolved'
-
-interface Ticket {
-  id: string; subject: string; status: TicketStatus
-  priority: 'low' | 'medium' | 'high'; created: string
-}
-
-const MOCK_TICKETS: Ticket[] = [
-  { id: 'TKT-1042', subject: 'CSV import failing for large files', status: 'open', priority: 'high', created: '2026-12-20' },
-  { id: 'TKT-1038', subject: 'Calendar not showing recurring events', status: 'pending', priority: 'medium', created: '2026-12-18' },
-  { id: 'TKT-1035', subject: 'Need help setting up vendor categories', status: 'resolved', priority: 'low', created: '2026-12-15' },
-  { id: 'TKT-1030', subject: 'Push notifications not working on Android', status: 'open', priority: 'medium', created: '2026-12-14' },
-  { id: 'TKT-1025', subject: 'Budget approval workflow question', status: 'resolved', priority: 'low', created: '2026-12-10' },
-]
+type TicketStatus = 'open' | 'pending' | 'resolved' | 'closed'
 
 const STATUS_STYLE: Record<TicketStatus, string> = {
   open: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300',
   pending: 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300',
   resolved: 'bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300',
+  closed: 'bg-slate-100 dark:bg-slate-700/40 text-slate-500 dark:text-slate-400',
 }
 
 const STATUS_ICON: Record<TicketStatus, typeof Clock> = {
   open: AlertCircle,
   pending: Clock,
   resolved: CheckCircle2,
+  closed: CheckCircle2,
 }
 
 const PRIORITY_DOT: Record<string, string> = {
+  urgent: 'bg-red-600',
   high: 'bg-red-500',
   medium: 'bg-amber-400',
   low: 'bg-slate-300 dark:bg-slate-600',
@@ -128,13 +121,97 @@ function FaqAccordion({ section }: { section: FaqSection }) {
   )
 }
 
+function NewTicketForm({ onDone }: { onDone: () => void }) {
+  const [subject, setSubject] = useState('')
+  const [description, setDescription] = useState('')
+  const [priority, setPriority] = useState('medium')
+  const create = useCreateTicket()
+
+  const submit = () => {
+    if (!subject.trim()) return
+    create.mutate({ subject: subject.trim(), description: description.trim() || undefined, priority }, { onSuccess: onDone })
+  }
+
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 p-5 space-y-3">
+      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">New Ticket</h3>
+      <input
+        value={subject}
+        onChange={e => setSubject(e.target.value)}
+        placeholder="Subject"
+        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
+      />
+      <textarea
+        value={description}
+        onChange={e => setDescription(e.target.value)}
+        placeholder="Describe your issue..."
+        rows={3}
+        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+      />
+      <div className="flex items-center gap-3">
+        <select
+          value={priority}
+          onChange={e => setPriority(e.target.value)}
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+        <button
+          onClick={submit}
+          disabled={!subject.trim() || create.isPending}
+          className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-semibold transition-colors"
+        >
+          <Send className="w-3.5 h-3.5" /> Submit
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function TicketRow({ ticket }: { ticket: SupportTicket }) {
+  const SIcon = STATUS_ICON[ticket.status as TicketStatus] ?? AlertCircle
+  const resolve = useResolveTicket()
+
+  return (
+    <div className="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+      <SIcon className={cn('w-4 h-4 shrink-0', (STATUS_STYLE[ticket.status as TicketStatus] ?? '').split(' ').find(c => c.startsWith('text-')))} />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className={cn('w-2 h-2 rounded-full shrink-0', PRIORITY_DOT[ticket.priority] ?? PRIORITY_DOT.medium)} />
+          <span className="text-xs text-slate-400 capitalize">{ticket.priority}</span>
+        </div>
+        <p className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate">{ticket.subject}</p>
+      </div>
+      <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full capitalize', STATUS_STYLE[ticket.status as TicketStatus] ?? STATUS_STYLE.open)}>
+        {ticket.status}
+      </span>
+      {ticket.status === 'open' && (
+        <button
+          onClick={() => resolve.mutate(ticket.id)}
+          className="text-xs text-green-600 dark:text-green-400 hover:underline"
+        >
+          Resolve
+        </button>
+      )}
+      <span className="text-xs text-slate-400 hidden sm:block">
+        {new Date(ticket.created_at).toLocaleDateString()}
+      </span>
+    </div>
+  )
+}
+
 export function SupportPage() {
   const [tab, setTab] = useState<Tab>('help')
+  const [showForm, setShowForm] = useState(false)
+  const { data: tickets = [], isLoading } = useTickets()
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'help', label: 'Help Center' },
     { key: 'contact', label: 'Contact' },
-    { key: 'tickets', label: 'Tickets' },
+    { key: 'tickets', label: `Tickets${tickets.length ? ` (${tickets.length})` : ''}` },
   ]
 
   return (
@@ -193,31 +270,34 @@ export function SupportPage() {
 
         {/* Tickets */}
         {tab === 'tickets' && (
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Your Tickets</span>
-              <span className="text-xs text-slate-400">{MOCK_TICKETS.length} tickets</span>
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowForm(f => !f)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors"
+              >
+                <Plus className="w-4 h-4" /> New Ticket
+              </button>
             </div>
-            <div className="divide-y divide-slate-50 dark:divide-slate-700/50">
-              {MOCK_TICKETS.map(t => {
-                const SIcon = STATUS_ICON[t.status]
-                return (
-                  <div key={t.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                    <SIcon className={cn('w-4 h-4 shrink-0', STATUS_STYLE[t.status].split(' ').find(c => c.startsWith('text-')))} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono text-slate-400">{t.id}</span>
-                        <span className={cn('w-2 h-2 rounded-full shrink-0', PRIORITY_DOT[t.priority])} />
-                      </div>
-                      <p className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate">{t.subject}</p>
-                    </div>
-                    <span className={cn('text-xs font-semibold px-2.5 py-1 rounded-full capitalize', STATUS_STYLE[t.status])}>
-                      {t.status}
-                    </span>
-                    <span className="text-xs text-slate-400 hidden sm:block">{t.created}</span>
-                  </div>
-                )
-              })}
+
+            {showForm && <NewTicketForm onDone={() => setShowForm(false)} />}
+
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Your Tickets</span>
+                <span className="text-xs text-slate-400">{tickets.length} tickets</span>
+              </div>
+              {isLoading ? (
+                <TableSkeleton rows={4} />
+              ) : tickets.length === 0 ? (
+                <p className="text-sm text-slate-400 text-center py-8">No tickets yet</p>
+              ) : (
+                <div className="divide-y divide-slate-50 dark:divide-slate-700/50">
+                  {(tickets as SupportTicket[]).map(t => (
+                    <TicketRow key={t.id} ticket={t} />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

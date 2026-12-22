@@ -4,6 +4,8 @@ import { cn } from '../../lib/utils'
 import {
   Hash, Users, Pin, Send, Plus, Bell, MessageSquare, Search,
 } from 'lucide-react'
+import { TableSkeleton } from '../../components/ui/Skeleton'
+import { useChannels, useChannelMessages, useDirectConversations, useSendChannelMessage, useCreateChannel } from '../../hooks/useInbox'
 
 type Tab = 'channels' | 'dms' | 'announcements'
 
@@ -13,63 +15,51 @@ const TABS: { key: Tab; label: string; icon: typeof Hash }[] = [
   { key: 'announcements', label: 'Announcements', icon: Bell },
 ]
 
-interface Channel {
-  id: string
-  name: string
-  lastMessage: string
-  lastAuthor: string
-  time: string
-  unread: number
-}
-
-interface DirectMessage {
-  id: string
-  name: string
-  initials: string
-  color: string
-  lastMessage: string
-  time: string
-  online: boolean
-}
-
-interface Announcement {
-  id: string
-  title: string
-  body: string
-  author: string
-  date: string
-  pinned: boolean
-}
-
-const CHANNELS: Channel[] = [
-  { id: '1', name: 'general', lastMessage: 'Welcome to the new season! Check the updated SOPs.', lastAuthor: 'Venkatesh', time: '2m ago', unread: 3 },
-  { id: '2', name: 'operations', lastMessage: 'Dispatch for Event #412 confirmed — trucks leave at 6 AM.', lastAuthor: 'Priya', time: '15m ago', unread: 1 },
-  { id: '3', name: 'logistics', lastMessage: 'Warehouse count done. 12 crates short on staging tables.', lastAuthor: 'Ravi', time: '1h ago', unread: 0 },
-  { id: '4', name: 'procurement', lastMessage: 'PO #789 approved for LED panels. Delivery ETA Thursday.', lastAuthor: 'Meena', time: '3h ago', unread: 0 },
-  { id: '5', name: 'on-site-crew', lastMessage: 'Sound check at 4 PM. All crew confirm attendance.', lastAuthor: 'Arjun', time: '5h ago', unread: 5 },
-]
-
-const DMS: DirectMessage[] = [
-  { id: '1', name: 'Priya Sharma', initials: 'PS', color: 'bg-violet-500', lastMessage: 'Can you share the updated vendor list?', time: '5m ago', online: true },
-  { id: '2', name: 'Ravi Kumar', initials: 'RK', color: 'bg-emerald-500', lastMessage: 'Checklist for the Bangalore event is ready.', time: '30m ago', online: true },
-  { id: '3', name: 'Meena Reddy', initials: 'MR', color: 'bg-amber-500', lastMessage: 'Invoice sent to the client. Awaiting confirmation.', time: '2h ago', online: false },
-  { id: '4', name: 'Arjun Das', initials: 'AD', color: 'bg-sky-500', lastMessage: 'Need 2 more crew members for Saturday setup.', time: '4h ago', online: false },
-  { id: '5', name: 'Deepa Nair', initials: 'DN', color: 'bg-rose-500', lastMessage: 'Budget report attached for Q4.', time: 'Yesterday', online: false },
-]
-
-const ANNOUNCEMENTS: Announcement[] = [
+const ANNOUNCEMENTS = [
   { id: '1', title: 'Year-end performance reviews', body: 'All managers to complete reviews by Dec 31. Forms are in the HRMS portal.', author: 'Venkatesh', date: 'Dec 20', pinned: true },
   { id: '2', title: 'Holiday schedule update', body: 'Office closed Dec 25–26. On-site teams follow event-specific schedules.', author: 'HR Team', date: 'Dec 18', pinned: true },
   { id: '3', title: 'New SOP: Equipment return process', body: 'All equipment must be logged in the inventory system within 24 hours of event close.', author: 'Priya Sharma', date: 'Dec 15', pinned: false },
   { id: '4', title: 'Q1 event calendar published', body: '14 events confirmed for Jan–Mar. Check the calendar module for assignments.', author: 'Venkatesh', date: 'Dec 12', pinned: false },
 ]
 
-function ChannelList() {
+const DM_COLORS = ['bg-violet-500', 'bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-rose-500', 'bg-teal-500', 'bg-indigo-500', 'bg-pink-500']
+
+function initials(name: string) {
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+}
+
+function timeAgoShort(iso: string) {
+  const ms = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(ms / 60000)
+  if (mins < 1) return 'now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.floor(hrs / 24)
+  return `${days}d ago`
+}
+
+function ChannelList({ onSelect }: { onSelect: (id: string, name: string) => void }) {
+  const { data: channels = [], isLoading } = useChannels()
+
+  if (isLoading) return <TableSkeleton rows={5} />
+
+  if (channels.length === 0) {
+    return (
+      <div className="py-12 text-center">
+        <Hash className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">No channels yet</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Create a channel to start collaborating</p>
+      </div>
+    )
+  }
+
   return (
     <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
-      {CHANNELS.map(ch => (
+      {channels.map((ch: any) => (
         <button
           key={ch.id}
+          onClick={() => onSelect(ch.id, ch.name)}
           className="w-full flex items-start gap-3 px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors text-left"
         >
           <div className="w-9 h-9 rounded-xl bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center shrink-0 mt-0.5">
@@ -77,19 +67,14 @@ function ChannelList() {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className={cn('text-sm font-semibold', ch.unread > 0 ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300')}>
-                {ch.name}
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{ch.name}</span>
+              <span className="ml-auto text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
+                {ch.updated_at ? timeAgoShort(ch.updated_at) : ''}
               </span>
-              {ch.unread > 0 && (
-                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white leading-none">
-                  {ch.unread}
-                </span>
-              )}
-              <span className="ml-auto text-[11px] text-slate-400 dark:text-slate-500 shrink-0">{ch.time}</span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-              <span className="font-medium text-slate-600 dark:text-slate-300">{ch.lastAuthor}:</span> {ch.lastMessage}
-            </p>
+            {ch.description && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{ch.description}</p>
+            )}
           </div>
         </button>
       ))}
@@ -97,28 +82,102 @@ function ChannelList() {
   )
 }
 
+function ChannelDetail({ channelId, channelName, onBack }: { channelId: string; channelName: string; onBack: () => void }) {
+  const { data: messages = [], isLoading } = useChannelMessages(channelId)
+  const sendMsg = useSendChannelMessage()
+  const [draft, setDraft] = useState('')
+
+  const handleSend = () => {
+    const text = draft.trim()
+    if (!text) return
+    sendMsg.mutate({ channel_id: channelId, content: text })
+    setDraft('')
+  }
+
+  return (
+    <div className="flex flex-col h-[400px]">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 dark:border-slate-700">
+        <button onClick={onBack} className="text-xs text-brand-600 dark:text-brand-400 font-semibold hover:underline">← Back</button>
+        <Hash className="w-4 h-4 text-brand-600 dark:text-brand-400" />
+        <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{channelName}</span>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+        {isLoading && <TableSkeleton rows={4} />}
+        {!isLoading && messages.length === 0 && (
+          <p className="text-xs text-slate-400 text-center py-8">No messages yet — say something!</p>
+        )}
+        {messages.map((msg: any) => (
+          <div key={msg.id} className="flex gap-2">
+            <div className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center shrink-0 text-[10px] font-bold text-brand-600 dark:text-brand-400">
+              {initials(msg.profiles?.full_name ?? 'U')}
+            </div>
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{msg.profiles?.full_name ?? 'Unknown'}</span>
+                <span className="text-[10px] text-slate-400">{timeAgoShort(msg.created_at)}</span>
+              </div>
+              <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">{msg.content}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2 px-4 py-3 border-t border-slate-100 dark:border-slate-700">
+        <input
+          type="text"
+          value={draft}
+          onChange={e => setDraft(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
+          placeholder={`Message #${channelName}`}
+          className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+        />
+        <button
+          onClick={handleSend}
+          disabled={!draft.trim() || sendMsg.isPending}
+          className="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white transition-colors"
+        >
+          <Send className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function DMList() {
+  const { data: threads = [], isLoading } = useDirectConversations()
+
+  if (isLoading) return <TableSkeleton rows={5} />
+
+  if (threads.length === 0) {
+    return (
+      <div className="py-12 text-center">
+        <Users className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">No conversations yet</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Send a direct message to get started</p>
+      </div>
+    )
+  }
+
   return (
     <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
-      {DMS.map(dm => (
+      {threads.map((t: any, i: number) => (
         <button
-          key={dm.id}
+          key={t.profile.id}
           className="w-full flex items-start gap-3 px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors text-left"
         >
-          <div className="relative shrink-0">
-            <div className={cn('w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold', dm.color)}>
-              {dm.initials}
-            </div>
-            {dm.online && (
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white dark:border-slate-800 rounded-full" />
-            )}
+          <div className={cn('w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0', DM_COLORS[i % DM_COLORS.length])}>
+            {initials(t.profile.full_name ?? 'U')}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{dm.name}</span>
-              <span className="ml-auto text-[11px] text-slate-400 dark:text-slate-500 shrink-0">{dm.time}</span>
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t.profile.full_name}</span>
+              {t.unread > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white leading-none">{t.unread}</span>
+              )}
+              <span className="ml-auto text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
+                {t.lastMessage?.created_at ? timeAgoShort(t.lastMessage.created_at) : ''}
+              </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{dm.lastMessage}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">{t.lastMessage?.content}</p>
           </div>
         </button>
       ))}
@@ -151,9 +210,7 @@ function AnnouncementList() {
                 )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{a.body}</p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
-                {a.author} · {a.date}
-              </p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">{a.author} · {a.date}</p>
             </div>
           </div>
         </div>
@@ -165,15 +222,24 @@ function AnnouncementList() {
 export function InboxPage() {
   const [tab, setTab] = useState<Tab>('channels')
   const [search, setSearch] = useState('')
+  const [selectedChannel, setSelectedChannel] = useState<{ id: string; name: string } | null>(null)
+  const [showNewChannel, setShowNewChannel] = useState(false)
+  const [newChannelName, setNewChannelName] = useState('')
+  const createChannel = useCreateChannel()
 
-  const totalUnread = CHANNELS.reduce((s, c) => s + c.unread, 0)
+  const handleCreateChannel = () => {
+    const name = newChannelName.trim()
+    if (!name) return
+    createChannel.mutate({ name }, {
+      onSuccess: () => { setShowNewChannel(false); setNewChannelName('') },
+    })
+  }
 
   return (
     <>
       <Header title="Inbox" subtitle="Team channels, direct messages and announcements" />
 
       <main className="p-4 md:p-6 space-y-4">
-        {/* Search bar */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
@@ -187,7 +253,6 @@ export function InboxPage() {
           />
         </div>
 
-        {/* Tabs */}
         <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
           {TABS.map(t => {
             const Icon = t.icon
@@ -195,7 +260,7 @@ export function InboxPage() {
             return (
               <button
                 key={t.key}
-                onClick={() => setTab(t.key)}
+                onClick={() => { setTab(t.key); setSelectedChannel(null) }}
                 className={cn(
                   'flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-colors',
                   active
@@ -205,25 +270,48 @@ export function InboxPage() {
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{t.label}</span>
-                {t.key === 'channels' && totalUnread > 0 && (
-                  <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-brand-600 text-white leading-none">
-                    {totalUnread}
-                  </span>
-                )}
               </button>
             )
           })}
         </div>
 
-        {/* Content */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-          {tab === 'channels' && <ChannelList />}
+          {tab === 'channels' && !selectedChannel && (
+            <ChannelList onSelect={(id, name) => setSelectedChannel({ id, name })} />
+          )}
+          {tab === 'channels' && selectedChannel && (
+            <ChannelDetail channelId={selectedChannel.id} channelName={selectedChannel.name} onBack={() => setSelectedChannel(null)} />
+          )}
           {tab === 'dms' && <DMList />}
           {tab === 'announcements' && <AnnouncementList />}
         </div>
 
+        {/* New channel modal */}
+        {showNewChannel && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm shadow-xl">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">Create Channel</h3>
+              <input
+                autoFocus
+                value={newChannelName}
+                onChange={e => setNewChannelName(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') handleCreateChannel() }}
+                placeholder="e.g. logistics"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              />
+              <div className="flex gap-2 mt-4 justify-end">
+                <button onClick={() => { setShowNewChannel(false); setNewChannelName('') }} className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400">Cancel</button>
+                <button onClick={handleCreateChannel} disabled={!newChannelName.trim() || createChannel.isPending} className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50">Create</button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Compose FAB */}
-        <button className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/30 flex items-center justify-center transition-colors">
+        <button
+          onClick={() => { if (tab === 'channels') setShowNewChannel(true) }}
+          className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/30 flex items-center justify-center transition-colors"
+        >
           {tab === 'announcements'
             ? <Send className="w-5 h-5" />
             : <Plus className="w-6 h-6" />

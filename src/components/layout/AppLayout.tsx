@@ -6,9 +6,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { GlobalSearchModal } from '../search/GlobalSearchModal'
 import { KeyboardShortcutsDialog } from '../KeyboardShortcutsDialog'
 import { PwaInstallBanner } from '../PwaInstallBanner'
+import { MobileBottomNav } from './MobileBottomNav'
+import { OnboardingWizard } from '../OnboardingWizard'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
 import { useAppBadge } from '../../hooks/useAppBadge'
 import { useUnreadNotificationCount } from '../../hooks/useNotifications'
+import { setupGlobalErrorHandlers } from '../../lib/errorTracking'
 
 export function AppLayout() {
   const {
@@ -19,6 +22,11 @@ export function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [showOnboarding, setShowOnboarding] = useState(
+    () => !localStorage.getItem('onboarding-complete'),
+  )
+
+  useEffect(() => { setupGlobalErrorHandlers() }, [])
 
   const onNewTask = useCallback(() => {
     navigate('/tasks')
@@ -103,7 +111,7 @@ export function AppLayout() {
         <div
           id="main-content"
           tabIndex={-1}
-          className="flex flex-col flex-1 overflow-y-auto focus:outline-none"
+          className="flex flex-col flex-1 overflow-y-auto focus:outline-none pb-14 md:pb-0"
         >
           <Outlet />
         </div>
@@ -117,7 +125,9 @@ export function AppLayout() {
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
       />
+      <MobileBottomNav />
       <PwaInstallBanner />
+      {showOnboarding && <OnboardingWizard onComplete={() => setShowOnboarding(false)} />}
     </div>
   )
 }
