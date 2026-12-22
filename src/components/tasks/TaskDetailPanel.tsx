@@ -20,6 +20,7 @@ import { TaskActivitySection } from './detail/TaskActivitySection'
 import { TaskDependenciesSection } from './detail/TaskDependenciesSection'
 import { TaskTimeTrackingSection } from './detail/TaskTimeTrackingSection'
 import { useLogTaskActivity } from '../../hooks/useTaskActivity'
+import { useTaskReminders, useSetTaskReminders } from '../../hooks/useTaskReminders'
 
 function initials(name?: string | null) {
   if (!name) return '?'
@@ -116,6 +117,8 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
   const setFollowers = useSetTaskFollowers(taskId)
 
   const logActivity = useLogTaskActivity()
+  const { data: reminders = [] } = useTaskReminders(taskId)
+  const setReminders = useSetTaskReminders(taskId)
 
   const tagIds = useMemo(() => tagLinks.map(l => l.tag_id), [tagLinks])
   const followerIds = useMemo(
@@ -127,9 +130,19 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
    * The same draft the composer builds, so both hosts drive one `PropertyChips`.
    * Derived straight from the query cache — no local mirror to fall out of sync.
    */
+  const reminderDrafts = useMemo(
+    () => reminders.map((r: any) => ({
+      tempId: r.id,
+      kind: r.kind,
+      channel: r.channel,
+      offsetMinutes: r.offset_minutes,
+    })),
+    [reminders],
+  )
+
   const draft = useMemo(
-    () => draftFromTask(task, { tagIds, followerIds }),
-    [task, tagIds, followerIds],
+    () => ({ ...draftFromTask(task, { tagIds, followerIds }), reminders: reminderDrafts }),
+    [task, tagIds, followerIds, reminderDrafts],
   )
 
   /**
@@ -150,6 +163,19 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
       setTags.mutate(next, {
         onError: () => qc.invalidateQueries({ queryKey: ['task-tag-links', taskId] }),
       })
+      return
+    }
+
+    if ('reminders' in patch && patch.reminders) {
+      setReminders.mutate(
+        patch.reminders.map(r => ({
+          kind: r.kind,
+          channel: r.channel,
+          offset_minutes: r.offsetMinutes ?? null,
+          remind_at: null,
+        })),
+        { onError: () => qc.invalidateQueries({ queryKey: ['task-reminders', taskId] }) },
+      )
       return
     }
 
@@ -295,7 +321,7 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
       <PropertyChips
         draft={draft}
         onChange={applyPatch}
-        hide={['reminders']}
+        hide={[]}
         disabled={writing}
       />
 

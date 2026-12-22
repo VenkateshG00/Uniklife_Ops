@@ -6,6 +6,7 @@ import { useAuthInit } from './hooks/useAuth'
 import { useAuthStore } from './stores/authStore'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
+import { useRecurrenceExecutor } from './hooks/useRecurrenceExecutor'
 import { RoleGuard } from './components/RoleGuard'
 import { ADMIN_ROLES, FIELD_ROLES } from './lib/rbac'
 
@@ -117,6 +118,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   if (!isAuthenticated()) return <Navigate to="/login" replace />
+  return <RecurrenceRunner>{children}</RecurrenceRunner>
+}
+
+function RecurrenceRunner({ children }: { children: React.ReactNode }) {
+  useRecurrenceExecutor()
   return <>{children}</>
 }
 

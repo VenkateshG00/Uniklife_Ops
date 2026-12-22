@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Plus, Loader2, ClipboardList, Trash2, Pencil, ChevronDown, ChevronUp, Check, X,
-  Search, Sparkles, FileText, FolderTree, ListChecks, Tag, Repeat2,
+  Search, Sparkles, FileText, FolderTree, ListChecks, Tag, Repeat2, Play,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -15,6 +15,7 @@ import {
   useTaskTemplates, useCreateTaskTemplate, useUpdateTaskTemplate,
   useDeleteTaskTemplate, useAddTaskTemplateItem,
   useUpdateTaskTemplateItem, useDeleteTaskTemplateItem,
+  useApplyTaskTemplate,
 } from '../../hooks/useTaskTemplates'
 import type { TaskTemplate, TaskTemplateItem } from '../../types'
 import { cn } from '../../lib/utils'
@@ -144,6 +145,7 @@ function TemplateCard({ tpl, canEdit }: { tpl: TaskTemplate; canEdit: boolean })
   const deleteItem = useDeleteTaskTemplateItem()
   const deleteTpl = useDeleteTaskTemplate()
   const updateTpl = useUpdateTaskTemplate()
+  const applyTpl = useApplyTaskTemplate()
 
   const items = tpl.task_template_items ?? []
 
@@ -204,6 +206,18 @@ function TemplateCard({ tpl, canEdit }: { tpl: TaskTemplate; canEdit: boolean })
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <button
+            onClick={() => {
+              applyTpl.mutate(tpl, {
+                onSuccess: () => toast.success(`Template "${tpl.name}" applied — task created`),
+                onError: (e: any) => toast.error(e?.message || 'Failed to apply template'),
+              })
+            }}
+            disabled={applyTpl.isPending}
+            className="btn btn-ghost btn-sm p-1.5" title="Apply template — create task"
+          >
+            {applyTpl.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-500" /> : <Play className="w-3.5 h-3.5 text-green-500" />}
+          </button>
           {canEdit && !editingMeta && (
             <>
               <button onClick={() => setEditingMeta(true)} className="btn btn-ghost btn-sm p-1.5" title="Rename">

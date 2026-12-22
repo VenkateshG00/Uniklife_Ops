@@ -7,6 +7,8 @@ import { PageHeaderCard } from '../../components/ui/PageHeaderCard'
 import { useTasksByOrg } from '../../hooks/useTasks'
 import { useTaskIoLogs, useLogTaskIo } from '../../hooks/useTaskIoLogs'
 import { exportToExcel } from '../../lib/exportExcel'
+import { importTasksFromFile } from '../../lib/importTasks'
+import { useAuthStore } from '../../stores/authStore'
 import { formatDateTime, cn } from '../../lib/utils'
 import type { TaskIoLog, TaskIoStatus } from '../../types'
 
@@ -32,6 +34,8 @@ export function TaskImportExportPage() {
   const { data: importLogs = [], isLoading: loadingImports } = useTaskIoLogs('import')
   const logIo = useLogTaskIo()
   const fileRef = useRef<HTMLInputElement>(null)
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  const userId = useAuthStore(s => s.user?.id)
 
   const [tab, setTab] = useState<Tab>('exported')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -122,20 +126,51 @@ export function TaskImportExportPage() {
     }
   }
 
-  function handleFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (!file) return
-    // Honest status: the parser is not built yet, so this is queued, not applied.
+    if (!file || !orgId || !userId) return
+    e.target.value = ''
+    setBusy(true)
+
     logIo.mutate({
       direction: 'import',
       file_name: file.name,
-      status: 'queued',
-      info: 'queued — import pipeline pending',
+      status: 'processing',
+      info: 'parsing file…',
     })
-    setTab('imported')
-    setPage(1)
-    toast('Import queued — parsing is not wired up yet', { icon: 'ℹ️' })
-    e.target.value = ''
+
+    try {
+      const result = await importTasksFromFile(file, orgId, userId)
+
+      logIo.mutate({
+        direction: 'import',
+        file_name: file.name,
+        row_count: result.created,
+        status: result.errors.length > 0 && result.created === 0 ? 'failed' : 'completed',
+        info: `${result.created} created, ${result.skipped} skipped` +
+          (result.errors.length > 0 ? ` — ${result.errors.length} errors` : ''),
+      })
+
+      setTab('imported')
+      setPage(1)
+
+      if (result.created > 0) {
+        toast.success(`Imported ${result.created} of ${result.total} tasks`)
+      }
+      if (result.errors.length > 0) {
+        toast.error(`${result.errors.length} rows had errors`)
+      }
+    } catch (err) {
+      logIo.mutate({
+        direction: 'import',
+        file_name: file.name,
+        status: 'failed',
+        info: (err as Error).message,
+      })
+      toast.error((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const headers = tab === 'exported'

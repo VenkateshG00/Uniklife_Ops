@@ -1,7 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '../stores/authStore'
 import { taskTemplateService } from '../services/taskTemplates'
-import type { TaskTemplateItem } from '../types'
+import { tasksService } from '../services/tasks'
+import type { TaskTemplate, TaskTemplateItem } from '../types'
 import toast from 'react-hot-toast'
 
 const KEY = 'task-templates'
@@ -79,6 +80,55 @@ export function useDeleteTaskTemplateItem() {
   return useMutation({
     mutationFn: (id: string) => taskTemplateService.deleteItem(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: [KEY, orgId] }),
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+export function useApplyTaskTemplate() {
+  const qc = useQueryClient()
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  const userId = useAuthStore(s => s.user?.id)
+
+  return useMutation({
+    mutationFn: async (template: TaskTemplate) => {
+      if (!orgId || !userId) throw new Error('Not authenticated')
+      const items = (template.task_template_items ?? []).sort((a, b) => a.sort_order - b.sort_order)
+
+      const parent = await tasksService.create({
+        title: template.name,
+        description: template.description || undefined,
+        status: 'pending',
+        priority: 'medium',
+        category: 'general',
+        organization_id: orgId,
+        created_by: userId,
+      } as any)
+
+      let created = 0
+      for (const item of items) {
+        try {
+          await tasksService.create({
+            title: item.title,
+            description: item.description || undefined,
+            priority: (item.priority || 'medium') as any,
+            category: item.category || 'general',
+            status: 'pending',
+            parent_task_id: parent.id,
+            organization_id: orgId,
+            created_by: userId,
+          } as any)
+          created++
+        } catch {
+          // continue with remaining items
+        }
+      }
+
+      return { parent, created, total: items.length }
+    },
+    onSuccess: (result) => {
+      qc.invalidateQueries({ queryKey: ['tasks', 'org'] })
+      toast.success(`Created "${result.parent.title}" with ${result.created} subtasks`)
+    },
     onError: (e: Error) => toast.error(e.message),
   })
 }
