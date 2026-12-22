@@ -1,12 +1,14 @@
 import { supabase } from '../../../lib/supabase'
 import { tasksService } from '../../../services/tasks'
 import { taskChecklistService, taskFollowerService, taskTagLinkService } from '../../../services/taskContent'
+import { taskActivityService } from '../../../services/taskActivity'
 import type { EventTask } from '../../../types'
 import type { SubmitFailure, TaskDraft } from './types'
 
 export interface SubmitContext {
   orgId: string
   userId: string
+  actorName?: string
 }
 
 export interface SubmitResult {
@@ -88,6 +90,15 @@ export async function submitDraft(
       return { task: null, failures: [{ step: 'Task', message: (retryErr as Error).message }] }
     }
   }
+
+  taskActivityService.log({
+    task_id: task.id,
+    organization_id: ctx.orgId,
+    actor_id: ctx.userId,
+    actor_name: ctx.actorName ?? 'Unknown',
+    action: 'created task',
+    new_value: draft.title,
+  }).catch(() => {})
 
   if (draft.tagIds.length) {
     try {

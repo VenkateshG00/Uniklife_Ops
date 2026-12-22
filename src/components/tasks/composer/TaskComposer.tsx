@@ -70,6 +70,7 @@ function ComposerShell({
   const qc = useQueryClient()
   const orgId = useAuthStore(s => s.profile?.organization_id)
   const userId = useAuthStore(s => s.user?.id)
+  const actorName = useAuthStore(s => s.profile?.full_name ?? s.user?.email ?? 'Unknown')
   const { data: org } = useOrganization()
 
   // Mounted only while open, so every open starts clean — no effect needed.
@@ -126,7 +127,7 @@ function ComposerShell({
     setSaving(true)
     setFailures(null)
 
-    const res = await submitDraft(draft, { orgId, userId })
+    const res = await submitDraft(draft, { orgId, userId, actorName })
     setSaving(false)
 
     if (!res.task) {

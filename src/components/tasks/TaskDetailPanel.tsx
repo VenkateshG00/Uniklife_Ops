@@ -16,6 +16,8 @@ import { TaskChecklistSection } from './detail/TaskChecklistSection'
 import { TaskSubtasksSection } from './detail/TaskSubtasksSection'
 import { TaskAttachmentsSection } from './detail/TaskAttachmentsSection'
 import { TaskCommentsSection } from './detail/TaskCommentsSection'
+import { TaskActivitySection } from './detail/TaskActivitySection'
+import { useLogTaskActivity } from '../../hooks/useTaskActivity'
 
 function initials(name?: string | null) {
   if (!name) return '?'
@@ -111,6 +113,8 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
   const setTags = useSetTaskTags(taskId)
   const setFollowers = useSetTaskFollowers(taskId)
 
+  const logActivity = useLogTaskActivity()
+
   const tagIds = useMemo(() => tagLinks.map(l => l.tag_id), [tagLinks])
   const followerIds = useMemo(
     () => (followers as { follower_id: string }[]).map(f => f.follower_id),
@@ -158,6 +162,20 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
     const columns = taskColumnsFromPatch(patch, task.project_id ?? null)
     if (!Object.keys(columns).length) return
 
+    for (const [field, newVal] of Object.entries(columns)) {
+      const oldVal = (task as Record<string, unknown>)[field]
+      if (oldVal !== newVal) {
+        logActivity.mutate({
+          task_id: taskId,
+          organization_id: task.organization_id,
+          action: 'updated',
+          field_changed: field,
+          old_value: oldVal != null ? String(oldVal) : null,
+          new_value: newVal != null ? String(newVal) : null,
+        })
+      }
+    }
+
     qc.setQueryData(['tasks', 'one', taskId], (old: unknown) =>
       old && typeof old === 'object' ? { ...old, ...columns } : old)
 
@@ -185,14 +203,33 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
 
   const commitTitle = () => {
     const t = titleDraft.trim()
-    if (t && t !== task.title) onRename(t)
-    else setTitleDraft(task.title ?? '')
+    if (t && t !== task.title) {
+      logActivity.mutate({
+        task_id: taskId,
+        organization_id: task.organization_id,
+        action: 'renamed',
+        field_changed: 'title',
+        old_value: task.title,
+        new_value: t,
+      })
+      onRename(t)
+    } else {
+      setTitleDraft(task.title ?? '')
+    }
     setEditingTitle(false)
   }
 
   const commitDesc = () => {
     const d = descDraft.trim()
     if (d !== (task.description ?? '')) {
+      logActivity.mutate({
+        task_id: taskId,
+        organization_id: task.organization_id,
+        action: 'updated',
+        field_changed: 'description',
+        old_value: task.description ? task.description.slice(0, 100) : null,
+        new_value: d ? d.slice(0, 100) : null,
+      })
       update.mutate({ id: taskId, description: d || null } as any)
     }
     setEditingDesc(false)
@@ -342,6 +379,8 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
       </DetailSection>
 
       <TaskCommentsSection taskId={taskId} />
+
+      <TaskActivitySection taskId={taskId} />
     </div>
   )
 }
