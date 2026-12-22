@@ -133,9 +133,9 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
   const reminderDrafts = useMemo(
     () => reminders.map((r: any) => ({
       tempId: r.id,
-      kind: r.kind,
-      channel: r.channel,
-      offsetMinutes: r.offset_minutes,
+      kind: r.kind ?? 'relative',
+      offsetMinutes: r.offset_minutes ?? null,
+      remindAt: r.remind_at ?? null,
     })),
     [reminders],
   )
@@ -170,9 +170,8 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
       setReminders.mutate(
         patch.reminders.map(r => ({
           kind: r.kind,
-          channel: r.channel,
           offset_minutes: r.offsetMinutes ?? null,
-          remind_at: null,
+          remind_at: r.remindAt ?? null,
         })),
         { onError: () => qc.invalidateQueries({ queryKey: ['task-reminders', taskId] }) },
       )

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval,
-  format, isSameMonth, isToday, parseISO, isSameDay, addMonths, subMonths,
+  format, isSameMonth, isToday, parseISO, addMonths, subMonths,
 } from 'date-fns'
 import { cn } from '../../lib/utils'
 

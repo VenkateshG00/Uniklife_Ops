@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../lib/utils'
 import { parseISO, differenceInDays, addDays, startOfDay, format, isWeekend } from 'date-fns'
 
@@ -45,12 +45,26 @@ const PRIORITY_BORDER: Record<string, string> = {
 }
 
 const ROW_HEIGHT = 36
-const LABEL_WIDTH = 220
+const LABEL_WIDTH_SM = 120
+const LABEL_WIDTH_LG = 220
+
+function useIsMobile(breakpoint = 640) {
+  const [mobile, setMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < breakpoint)
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint - 1}px)`)
+    const handler = (e: MediaQueryListEvent) => setMobile(e.matches)
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [breakpoint])
+  return mobile
+}
 
 export function TaskGanttView({ tasks, isLoading, onOpenTask }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState<ZoomLevel>('day')
   const config = ZOOM_CONFIGS[zoom]
+  const isMobile = useIsMobile()
+  const LABEL_WIDTH = isMobile ? LABEL_WIDTH_SM : LABEL_WIDTH_LG
 
   const { ganttTasks, rangeStart, totalDays } = useMemo(() => {
     const now = startOfDay(new Date())
@@ -135,7 +149,7 @@ export function TaskGanttView({ tasks, isLoading, onOpenTask }: Props) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 dark:bg-slate-800 dark:border-slate-700 overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100 dark:border-slate-700">
+      <div className="flex items-center gap-2 px-3 sm:px-4 py-2 border-b border-slate-100 dark:border-slate-700 flex-wrap">
         <button
           onClick={scrollToToday}
           className="text-xs font-semibold px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-950/40 dark:text-brand-300"

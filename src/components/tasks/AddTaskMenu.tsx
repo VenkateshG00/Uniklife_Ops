@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import {
-  ClipboardList, Sparkles, CheckSquare, Upload, Download, type LucideIcon,
+  ClipboardList, Sparkles, CheckSquare, Upload, Download, Printer, type LucideIcon,
 } from 'lucide-react'
 
 export interface AddTaskMenuProps {
@@ -14,6 +14,7 @@ export interface AddTaskMenuProps {
   onSelectMultiple: () => void
   onImport: () => void
   onExport: () => void
+  onPrint?: () => void
 }
 
 interface MenuEntry {
@@ -38,6 +39,7 @@ export function AddTaskMenu({
   onSelectMultiple,
   onImport,
   onExport,
+  onPrint,
 }: AddTaskMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -62,6 +64,7 @@ export function AddTaskMenu({
     { id: 'select', label: 'Select multiple tasks', icon: CheckSquare, run: run(onSelectMultiple) },
     { id: 'import', label: 'Import Tasks', icon: Upload, run: run(onImport) },
     { id: 'export', label: 'Export Tasks', icon: Download, run: run(onExport) },
+    ...(onPrint ? [{ id: 'print', label: 'Print Task List', icon: Printer, run: run(onPrint) }] : []),
   ]
 
   const entries = [...createGroup, ...manageGroup]

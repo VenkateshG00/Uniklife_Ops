@@ -82,7 +82,7 @@ export async function executeDueRecurringTasks(orgId: string, userId: string): P
         organization_id: orgId,
         title: tpl.name,
         description: tpl.description || undefined,
-        status: 'todo',
+        status: 'pending',
         priority: tpl.priority || 'medium',
         category_id: tpl.category_id || undefined,
         assigned_to: tpl.assigned_to_id || undefined,

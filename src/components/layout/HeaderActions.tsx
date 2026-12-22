@@ -1,6 +1,6 @@
 import {
   Bell, Search, WifiOff, LogOut, RefreshCw, AlertTriangle, Package, Clock, X,
-  ClipboardCheck, PenLine, CheckCircle2, XCircle, Moon, Sun, Users, UserPlus, Gift, LifeBuoy,
+  ClipboardCheck, PenLine, CheckCircle2, XCircle, Moon, Sun, Users, UserPlus, Gift, LifeBuoy, Timer,
 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -30,8 +30,9 @@ const typeIcon = {
   overdue_task:      <Clock          className="w-3.5 h-3.5 text-orange-500 shrink-0" />,
   assigned_task:     <ClipboardCheck className="w-3.5 h-3.5 text-brand-500 shrink-0" />,
   task_updated:      <PenLine        className="w-3.5 h-3.5 text-violet-500 shrink-0" />,
-  shortage_approved: <CheckCircle2   className="w-3.5 h-3.5 text-emerald-500 shrink-0" />,
-  shortage_rejected: <XCircle        className="w-3.5 h-3.5 text-red-400 shrink-0" />,
+  shortage_approved:    <CheckCircle2   className="w-3.5 h-3.5 text-emerald-500 shrink-0" />,
+  shortage_rejected:    <XCircle        className="w-3.5 h-3.5 text-red-400 shrink-0" />,
+  deadline_approaching: <Timer          className="w-3.5 h-3.5 text-yellow-500 shrink-0" />,
 }
 
 const typeColor: Record<NotificationItem['type'], string> = {
@@ -40,8 +41,9 @@ const typeColor: Record<NotificationItem['type'], string> = {
   overdue_task:      'bg-orange-50 border-orange-100 dark:bg-orange-950/30 dark:border-orange-900/50',
   assigned_task:     'bg-brand-50 border-brand-100 dark:bg-brand-950/30 dark:border-brand-900/50',
   task_updated:      'bg-violet-50 border-violet-100 dark:bg-violet-950/30 dark:border-violet-900/50',
-  shortage_approved: 'bg-emerald-50 border-emerald-100 dark:bg-emerald-950/30 dark:border-emerald-900/50',
-  shortage_rejected: 'bg-red-50 border-red-100 dark:bg-red-950/30 dark:border-red-900/50',
+  shortage_approved:    'bg-emerald-50 border-emerald-100 dark:bg-emerald-950/30 dark:border-emerald-900/50',
+  shortage_rejected:    'bg-red-50 border-red-100 dark:bg-red-950/30 dark:border-red-900/50',
+  deadline_approaching: 'bg-yellow-50 border-yellow-100 dark:bg-yellow-950/30 dark:border-yellow-900/50',
 }
 
 const ICON_BTN =
@@ -221,6 +223,9 @@ export function HeaderActions({ compact = false, className }: HeaderActionsProps
               </span>
               <span className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
                 <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0" /> Task updated
+              </span>
+              <span className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="w-2 h-2 rounded-full bg-yellow-500 shrink-0" /> Deadline soon
               </span>
               <span className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" /> Shortage approved

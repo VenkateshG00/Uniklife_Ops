@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   Search, List, LayoutGrid, GanttChartSquare, CalendarDays, SlidersHorizontal,
   Settings2, Plus, Mic, ChevronDown, ChevronRight, Play, HelpCircle,
   CheckCircle2, Loader2, Bell, BellOff, Hand, Undo2, GitBranch, Clock,
   type LucideIcon,
 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { format, isToday, isTomorrow, isThisWeek, parseISO } from 'date-fns'
 import { cn } from '../../lib/utils'
 import { TaskGanttView } from './TaskGanttView'
@@ -15,6 +16,7 @@ import { useMyFollowedTasks, useToggleFollowTask } from '../../hooks/useTaskCont
 import { useLogTaskIo } from '../../hooks/useTaskIoLogs'
 import { useBulkSelect } from '../../hooks/useBulkSelect'
 import { exportToExcel } from '../../lib/exportExcel'
+import { printTaskList } from '../../lib/printTasks'
 
 import { TaskBoard, type BoardGroupBy } from './TaskBoard'
 import { HeaderActions } from '../layout/HeaderActions'
@@ -157,9 +159,20 @@ export function TaskListView({
     [followed],
   )
 
-  const [viewMode, setViewMode] = useState<TaskViewMode>('list')
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('all')
+  const [params, setParams] = useSearchParams()
+  const viewMode = (params.get('view') as TaskViewMode) || 'list'
+  const search = params.get('q') || ''
+  const statusFilter = (params.get('status') as TaskStatusFilter) || 'all'
+
+  const setViewMode = useCallback((v: TaskViewMode) => {
+    setParams(p => { const n = new URLSearchParams(p); v === 'list' ? n.delete('view') : n.set('view', v); return n }, { replace: true })
+  }, [setParams])
+  const setSearch = useCallback((q: string) => {
+    setParams(p => { const n = new URLSearchParams(p); q ? n.set('q', q) : n.delete('q'); return n }, { replace: true })
+  }, [setParams])
+  const setStatusFilter = useCallback((s: TaskStatusFilter) => {
+    setParams(p => { const n = new URLSearchParams(p); s === 'all' ? n.delete('status') : n.set('status', s); return n }, { replace: true })
+  }, [setParams])
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [addingInline, setAddingInline] = useState(false)
   const [draftTitle, setDraftTitle] = useState('')
@@ -284,6 +297,18 @@ export function TaskListView({
     })
   }
 
+  const printVisible = () => {
+    const rows = filtered.map(t => ({
+      title: t.title ?? '',
+      status: t.status ?? '',
+      priority: t.priority ?? '',
+      assignee: t.profiles?.full_name ?? '',
+      deadline: t.deadline ? format(parse(t.deadline)!, 'yyyy-MM-dd') : '',
+      event: t.events?.title ?? '',
+    }))
+    printTaskList(rows, title)
+  }
+
   /**
    * There is no import pipeline yet, so the file is only recorded. The log
    * says so rather than implying the rows were read.
@@ -362,6 +387,7 @@ export function TaskListView({
                 onSelectMultiple={bulk.enter}
                 onImport={() => importInputRef.current?.click()}
                 onExport={() => { void exportVisible() }}
+                onPrint={printVisible}
               />
               </div>
             )}

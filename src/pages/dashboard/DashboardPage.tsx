@@ -20,6 +20,7 @@ import { AppsGrid, type AppShortcut } from '../../components/ui/AppsGrid'
 import { ImportantUpdates, type UpdateItem } from '../../components/ui/ImportantUpdates'
 import { QuickActionsPanel, type QuickActionItem } from '../../components/ui/QuickActionsPanel'
 import { WeeklyProgress } from '../../components/ui/WeeklyProgress'
+import { TaskWidgets } from '../../components/dashboard/TaskWidgets'
 
 import { useEvents, useOperationPlans } from '../../hooks/useEvents'
 import { useTasksByOrg } from '../../hooks/useTasks'
@@ -411,6 +412,9 @@ export function DashboardPage() {
           onRangeChange={setRange}
           footerNote={`${derived.completed.length} tasks completed overall · ${derived.upcoming.length} upcoming events`}
         />
+
+        {/* Task widgets */}
+        <TaskWidgets tasks={tasks as any[]} userId={userId} scope={scope} />
 
         {/* Apps */}
         <AppsGrid

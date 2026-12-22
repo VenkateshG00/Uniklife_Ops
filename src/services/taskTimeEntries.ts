@@ -50,7 +50,7 @@ export const taskTimeEntryService = {
       .update({
         is_running: false,
         ended_at: new Date().toISOString(),
-        duration_minutes: supabase.rpc ? 0 : 0,
+        duration_minutes: 0,
       })
       .eq('user_id', entry.user_id)
       .eq('is_running', true)

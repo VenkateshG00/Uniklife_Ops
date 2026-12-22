@@ -7,7 +7,7 @@ import type { AppNotification } from '../types'
 
 export interface NotificationItem {
   id: string
-  type: 'issue' | 'shortage' | 'overdue_task' | 'assigned_task' | 'task_updated' | 'shortage_approved' | 'shortage_rejected'
+  type: 'issue' | 'shortage' | 'overdue_task' | 'assigned_task' | 'task_updated' | 'shortage_approved' | 'shortage_rejected' | 'deadline_approaching'
   title: string
   subtitle: string
   planId?: string
@@ -28,7 +28,7 @@ export function useNotifications() {
 
       const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
 
-      const [issuesRes, shortagesRes, overdueRes, assignedRes, updatedRes, myShortagesRes] = await Promise.all([
+      const [issuesRes, shortagesRes, overdueRes, assignedRes, updatedRes, deadlineRes, myShortagesRes] = await Promise.all([
         supabase
           .from('event_checklist_items')
           .select('id, name, operation_plan_id, event_operation_plans(events(title))')
@@ -81,6 +81,20 @@ export function useNotifications() {
               .eq('assigned_to_id', userId)
               .gte('updated_at', new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString())
               .lt('created_at', new Date(Date.now() - 5 * 60 * 1000).toISOString())
+              .limit(10)
+          : Promise.resolve({ data: [], error: null }),
+
+        // Tasks assigned to me with deadline in the next 24 hours
+        userId
+          ? supabase
+              .from('event_tasks')
+              .select('id, title, deadline, operation_plan_id, event_operation_plans(events(title))')
+              .eq('organization_id', orgId)
+              .is('deleted_at', null)
+              .eq('assigned_to_id', userId)
+              .in('status', ['todo', 'pending', 'in_progress'])
+              .gte('deadline', new Date().toISOString())
+              .lte('deadline', new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())
               .limit(10)
           : Promise.resolve({ data: [], error: null }),
 
@@ -154,6 +168,20 @@ export function useNotifications() {
           subtitle: (u.event_operation_plans as any)?.events?.title ?? 'No linked event',
           planId: u.operation_plan_id,
           eventTitle: (u.event_operation_plans as any)?.events?.title,
+        })
+      }
+
+      for (const dl of (deadlineRes.data ?? []) as any[]) {
+        if (seenTaskIds.has(dl.id)) continue
+        seenTaskIds.add(dl.id)
+        const hours = Math.round((new Date(dl.deadline).getTime() - Date.now()) / 3600_000)
+        results.push({
+          id: `deadline-${dl.id}`,
+          type: 'deadline_approaching',
+          title: `Due ${hours <= 1 ? 'within 1 hour' : `in ${hours}h`}: ${dl.title}`,
+          subtitle: (dl.event_operation_plans as any)?.events?.title ?? 'No linked event',
+          planId: dl.operation_plan_id,
+          eventTitle: (dl.event_operation_plans as any)?.events?.title,
         })
       }
 
