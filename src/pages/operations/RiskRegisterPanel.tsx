@@ -158,51 +158,51 @@ export function RiskRegisterPanel({ eventId, isAdmin }: Props) {
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="sm:col-span-2">
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Title *</label>
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Title *</span>
               <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="input text-sm w-full" placeholder="Risk title..." />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Category</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Category</span>
               <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value as RiskCategory }))} className="input text-sm w-full">
                 {CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Status</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Status</span>
               <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as RiskStatus }))} className="input text-sm w-full">
                 {STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Likelihood (1–5)</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Likelihood (1–5)</span>
               <input type="number" min={1} max={5} value={form.likelihood} onChange={e => setForm(f => ({ ...f, likelihood: Number(e.target.value) }))} className="input text-sm w-full" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Impact (1–5)</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Impact (1–5)</span>
               <input type="number" min={1} max={5} value={form.impact} onChange={e => setForm(f => ({ ...f, impact: Number(e.target.value) }))} className="input text-sm w-full" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Owner</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Owner</span>
               <select value={form.owner_id} onChange={e => setForm(f => ({ ...f, owner_id: e.target.value }))} className="input text-sm w-full">
                 <option value="">Unassigned</option>
                 {staff.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
               </select>
-            </div>
+            </label>
             <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Score Preview</label>
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Score Preview</span>
               <div className={cn('px-3 py-2 rounded-lg text-sm font-bold text-center', scoreColor(form.likelihood * form.impact))}>
                 {form.likelihood * form.impact}
               </div>
             </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Mitigation Plan</label>
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Mitigation Plan</span>
               <textarea value={form.mitigation_plan} onChange={e => setForm(f => ({ ...f, mitigation_plan: e.target.value }))} rows={2} className="input text-sm w-full" placeholder="How to prevent or reduce this risk..." />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Contingency Plan</label>
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Contingency Plan</span>
               <textarea value={form.contingency_plan} onChange={e => setForm(f => ({ ...f, contingency_plan: e.target.value }))} rows={2} className="input text-sm w-full" placeholder="What to do if the risk materializes..." />
-            </div>
+            </label>
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={() => { setShowForm(false); setEditId(null) }} className="btn btn-ghost btn-sm">Cancel</button>
@@ -228,7 +228,7 @@ export function RiskRegisterPanel({ eventId, isAdmin }: Props) {
                 <th className="text-center px-2 py-2 text-xs font-semibold text-slate-500 uppercase">Score</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-slate-500 uppercase">Status</th>
                 <th className="text-left px-3 py-2 text-xs font-semibold text-slate-500 uppercase hidden lg:table-cell">Owner</th>
-                {isAdmin && <th className="w-16" />}
+                {isAdmin && <th className="w-16"><span className="sr-only">Actions</span></th>}
               </tr>
             </thead>
             <tbody>
@@ -253,8 +253,8 @@ export function RiskRegisterPanel({ eventId, isAdmin }: Props) {
                     {isAdmin && (
                       <td className="px-2 py-3">
                         <div className="flex gap-1">
-                          <button onClick={() => openEdit(r)} className="p-1 text-slate-400 hover:text-brand-600"><Edit3 className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => { if (confirm('Delete this risk?')) del.mutate(r.id) }} className="p-1 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <button aria-label="Edit risk" onClick={() => openEdit(r)} className="p-1 text-slate-400 hover:text-brand-600"><Edit3 className="w-3.5 h-3.5" /></button>
+                          <button aria-label="Delete risk" onClick={() => { if (confirm('Delete this risk?')) del.mutate(r.id) }} className="p-1 text-slate-400 hover:text-red-500"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       </td>
                     )}

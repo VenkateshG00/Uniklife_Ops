@@ -88,31 +88,31 @@ export function StaffAssignmentsPanel({ eventId, operationPlanId, isAdmin }: Pro
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Staff Member *</label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Staff Member *</span>
               <select value={staffId} onChange={e => setStaffId(e.target.value)} className="input text-sm w-full">
                 <option value="">Select...</option>
                 {available.map(s => (
                   <option key={s.id} value={s.id}>{s.full_name} ({s.role})</option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Assignment Role *</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Assignment Role *</span>
               <select value={role} onChange={e => setRole(e.target.value)} className="input text-sm w-full">
                 {ASSIGNMENT_ROLES.map(r => (
                   <option key={r.value} value={r.value}>{r.label}</option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Reporting Time</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Reporting Time</span>
               <input type="datetime-local" value={reportingTime} onChange={e => setReportingTime(e.target.value)} className="input text-sm w-full" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Notes</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Notes</span>
               <input type="text" value={notes} onChange={e => setNotes(e.target.value)} className="input text-sm w-full" placeholder="Responsibilities..." />
-            </div>
+            </label>
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={() => setShowForm(false)} className="btn btn-ghost btn-sm">Cancel</button>

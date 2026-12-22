@@ -178,52 +178,52 @@ export function SponsorPanel({ eventId, isAdmin }: Props) {
       {showForm && (
         <form onSubmit={handleSubmit} className="card p-4 mb-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="label">Company Name *</label>
+            <label className="block">
+              <span className="label">Company Name *</span>
               <input
                 className="input"
                 value={form.company_name}
                 onChange={e => setForm(f => ({ ...f, company_name: e.target.value }))}
                 required
               />
-            </div>
-            <div>
-              <label className="label">Tier</label>
+            </label>
+            <label className="block">
+              <span className="label">Tier</span>
               <select className="input" value={form.tier} onChange={e => setForm(f => ({ ...f, tier: e.target.value as SponsorTier }))}>
                 {TIERS.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
               </select>
-            </div>
-            <div>
-              <label className="label">Contact Name</label>
+            </label>
+            <label className="block">
+              <span className="label">Contact Name</span>
               <input className="input" value={form.contact_name} onChange={e => setForm(f => ({ ...f, contact_name: e.target.value }))} />
-            </div>
-            <div>
-              <label className="label">Contact Email</label>
+            </label>
+            <label className="block">
+              <span className="label">Contact Email</span>
               <input className="input" type="email" value={form.contact_email} onChange={e => setForm(f => ({ ...f, contact_email: e.target.value }))} />
-            </div>
-            <div>
-              <label className="label">Contact Phone</label>
+            </label>
+            <label className="block">
+              <span className="label">Contact Phone</span>
               <input className="input" value={form.contact_phone} onChange={e => setForm(f => ({ ...f, contact_phone: e.target.value }))} />
-            </div>
-            <div>
-              <label className="label">Status</label>
+            </label>
+            <label className="block">
+              <span className="label">Status</span>
               <select className="input" value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as SponsorStatus }))}>
                 {STATUSES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
               </select>
-            </div>
-            <div>
-              <label className="label">Package Value</label>
+            </label>
+            <label className="block">
+              <span className="label">Package Value</span>
               <input className="input" type="number" min={0} step={0.01} value={form.package_value} onChange={e => setForm(f => ({ ...f, package_value: +e.target.value }))} />
-            </div>
-            <div>
-              <label className="label">Amount Received</label>
+            </label>
+            <label className="block">
+              <span className="label">Amount Received</span>
               <input className="input" type="number" min={0} step={0.01} value={form.amount_received} onChange={e => setForm(f => ({ ...f, amount_received: +e.target.value }))} />
-            </div>
+            </label>
           </div>
-          <div>
-            <label className="label">Notes</label>
+          <label className="block">
+            <span className="label">Notes</span>
             <textarea className="input" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
-          </div>
+          </label>
           <div className="flex gap-2">
             <button type="submit" className="btn btn-primary btn-sm" disabled={createSponsor.isPending || updateSponsor.isPending}>
               {(createSponsor.isPending || updateSponsor.isPending) && <Loader2 className="w-3 h-3 animate-spin mr-1" />}

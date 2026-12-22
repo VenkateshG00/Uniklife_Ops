@@ -131,44 +131,44 @@ export function RunsheetPanel({ eventId, operationPlanId, isAdmin }: Props) {
       {showForm && (
         <div className="card p-4 space-y-3 border-2 border-dashed border-brand-200 dark:border-brand-800">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Title *</label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Title *</span>
               <input
                 className="input mt-1"
                 placeholder="e.g. Opening Keynote"
                 value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Location</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Location</span>
               <input
                 className="input mt-1"
                 placeholder="e.g. Main Hall"
                 value={form.location}
                 onChange={e => setForm({ ...form, location: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Start Time *</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Start Time *</span>
               <input
                 type="datetime-local"
                 className="input mt-1"
                 value={form.scheduled_start}
                 onChange={e => setForm({ ...form, scheduled_start: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">End Time *</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">End Time *</span>
               <input
                 type="datetime-local"
                 className="input mt-1"
                 value={form.scheduled_end}
                 onChange={e => setForm({ ...form, scheduled_end: e.target.value })}
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Category</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Category</span>
               <select
                 className="input mt-1"
                 value={form.category}
@@ -178,9 +178,9 @@ export function RunsheetPanel({ eventId, operationPlanId, isAdmin }: Props) {
                   <option key={c.key} value={c.key}>{c.label}</option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Responsible Staff</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Responsible Staff</span>
               <select
                 className="input mt-1"
                 value={form.responsible_staff_id}
@@ -191,10 +191,10 @@ export function RunsheetPanel({ eventId, operationPlanId, isAdmin }: Props) {
                   <option key={s.id} value={s.id}>{s.full_name}</option>
                 ))}
               </select>
-            </div>
+            </label>
           </div>
-          <div>
-            <label className="text-xs font-medium text-slate-500 dark:text-slate-400">Notes</label>
+          <label className="block">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Notes</span>
             <textarea
               className="input mt-1"
               rows={2}
@@ -202,7 +202,7 @@ export function RunsheetPanel({ eventId, operationPlanId, isAdmin }: Props) {
               value={form.notes}
               onChange={e => setForm({ ...form, notes: e.target.value })}
             />
-          </div>
+          </label>
           <div className="flex items-center justify-between">
             <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
               <input

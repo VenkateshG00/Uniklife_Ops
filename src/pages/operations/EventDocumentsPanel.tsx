@@ -87,28 +87,28 @@ export function EventDocumentsPanel({ eventId, isAdmin }: Props) {
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Title *</label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Title *</span>
               <input value={title} onChange={e => setTitle(e.target.value)} className="input text-sm w-full" placeholder="Document title" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Category</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Category</span>
               <select value={category} onChange={e => setCategory(e.target.value as DocumentCategory)} className="input text-sm w-full">
                 {DOC_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-xs font-medium text-slate-500 mb-1 block">File URL *</label>
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">File URL *</span>
               <input value={fileUrl} onChange={e => setFileUrl(e.target.value)} className="input text-sm w-full" placeholder="https://..." />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">File Name</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">File Name</span>
               <input value={fileName} onChange={e => setFileName(e.target.value)} className="input text-sm w-full" placeholder="document.pdf" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-500 mb-1 block">Notes</label>
+            </label>
+            <label className="block">
+              <span className="text-xs font-medium text-slate-500 mb-1 block">Notes</span>
               <input value={notes} onChange={e => setNotes(e.target.value)} className="input text-sm w-full" placeholder="Optional notes..." />
-            </div>
+            </label>
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={() => setShowForm(false)} className="btn btn-ghost btn-sm">Cancel</button>
