@@ -68,6 +68,18 @@ jobs:
           echo "### Migrations" >> "$GITHUB_STEP_SUMMARY"
           echo "Total: **${COUNT}** | Latest: \`${LATEST}\`" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Install Playwright browsers
+        if: env.RUN_E2E == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E Tests
+        if: env.RUN_E2E == 'true'
+        run: |
+          npm run preview &
+          sleep 3
+          npx playwright test
+          kill %1 || true
+
       # --- Lighthouse CI (planned, not yet enabled) ---
       # - name: Lighthouse CI
       #   uses: treosh/lighthouse-ci-action@v12

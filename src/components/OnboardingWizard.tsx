@@ -65,18 +65,19 @@ export function OnboardingWizard({ onComplete }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
       <div className="relative w-full max-w-lg mx-4 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl overflow-hidden">
         {/* Skip */}
         <button
           onClick={handleSkip}
-          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+          aria-label="Skip onboarding tour"
+          className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
         {/* Progress dots */}
-        <div className="flex justify-center gap-2 pt-8">
+        <div className="flex justify-center gap-2 pt-8" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={STEPS.length} aria-label={`Step ${step + 1} of ${STEPS.length}`}>
           {STEPS.map((_, i) => (
             <div
               key={i}
@@ -93,7 +94,7 @@ export function OnboardingWizard({ onComplete }: Props) {
           <div className={cn('w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 bg-slate-50 dark:bg-slate-700', current.color)}>
             <Icon className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
+          <h2 id="onboarding-title" className="text-xl font-bold text-slate-900 dark:text-white mb-3">
             {current.title}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
@@ -111,7 +112,7 @@ export function OnboardingWizard({ onComplete }: Props) {
           </button>
           <button
             onClick={handleNext}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-800"
           >
             {isLast ? (
               <>

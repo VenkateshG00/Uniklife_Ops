@@ -112,6 +112,12 @@ export default defineConfig(({ mode }) => {
   server: {
     port: 5173,
     open: true,
+    headers: {
+      'X-Frame-Options': 'DENY',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    },
     // Embedded browsers (VS Code's Simple Browser) sandbox the page and block
     // cross-origin calls to supabase.co, which surfaces as "Failed to fetch".
     // Proxying keeps every dev request same-origin on localhost.

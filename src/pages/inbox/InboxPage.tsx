@@ -1,18 +1,24 @@
 import { useState } from 'react'
 import { Header } from '../../components/layout/Header'
 import { cn } from '../../lib/utils'
+import { useT } from '../../lib/i18n'
 import {
-  Hash, Users, Pin, Send, Plus, Bell, MessageSquare, Search,
+  Hash, Users, Pin, Send, Plus, Bell, MessageSquare, Search, AtSign, CheckCheck,
 } from 'lucide-react'
 import { TableSkeleton } from '../../components/ui/Skeleton'
 import { useChannels, useChannelMessages, useDirectConversations, useSendChannelMessage, useCreateChannel } from '../../hooks/useInbox'
+import { parseMentions, formatMentions } from '../../lib/mentions'
+import { mentionsService } from '../../services/mentions'
+import { useUnreadMentions, useMarkMentionRead, useMarkAllMentionsRead } from '../../hooks/useMentions'
+import { useAuthStore } from '../../stores/authStore'
 
-type Tab = 'channels' | 'dms' | 'announcements'
+type Tab = 'channels' | 'dms' | 'mentions' | 'announcements'
 
-const TABS: { key: Tab; label: string; icon: typeof Hash }[] = [
-  { key: 'channels', label: 'Channels', icon: Hash },
-  { key: 'dms', label: 'Direct Messages', icon: Users },
-  { key: 'announcements', label: 'Announcements', icon: Bell },
+const TAB_KEYS: { key: Tab; i18nKey: string; icon: typeof Hash }[] = [
+  { key: 'channels', i18nKey: 'inbox.channels', icon: Hash },
+  { key: 'dms', i18nKey: 'inbox.directMessages', icon: Users },
+  { key: 'mentions', i18nKey: 'inbox.mentions', icon: AtSign },
+  { key: 'announcements', i18nKey: 'inbox.announcements', icon: Bell },
 ]
 
 const ANNOUNCEMENTS = [
@@ -86,11 +92,30 @@ function ChannelDetail({ channelId, channelName, onBack }: { channelId: string; 
   const { data: messages = [], isLoading } = useChannelMessages(channelId)
   const sendMsg = useSendChannelMessage()
   const [draft, setDraft] = useState('')
+  const orgId = useAuthStore(s => s.profile?.organization_id)
+  const userId = useAuthStore(s => s.user?.id)
 
   const handleSend = () => {
     const text = draft.trim()
     if (!text) return
-    sendMsg.mutate({ channel_id: channelId, content: text })
+    sendMsg.mutate(
+      { channel_id: channelId, content: text },
+      {
+        onSuccess: (data: any) => {
+          // Parse mentions and create notifications asynchronously
+          const mentioned = parseMentions(text)
+          if (mentioned.length > 0 && orgId && userId && data?.id) {
+            mentionsService.createMentionNotifications({
+              organization_id: orgId,
+              channel_id: channelId,
+              message_id: data.id,
+              mentioner_user_id: userId,
+              mentioned_usernames: mentioned,
+            }).catch(() => { /* silent — mention notification is non-critical */ })
+          }
+        },
+      },
+    )
     setDraft('')
   }
 
@@ -104,7 +129,7 @@ function ChannelDetail({ channelId, channelName, onBack }: { channelId: string; 
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
         {isLoading && <TableSkeleton rows={4} />}
         {!isLoading && messages.length === 0 && (
-          <p className="text-xs text-slate-400 text-center py-8">No messages yet — say something!</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 text-center py-8">No messages yet — say something!</p>
         )}
         {messages.map((msg: any) => (
           <div key={msg.id} className="flex gap-2">
@@ -116,7 +141,10 @@ function ChannelDetail({ channelId, channelName, onBack }: { channelId: string; 
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{msg.profiles?.full_name ?? 'Unknown'}</span>
                 <span className="text-[10px] text-slate-400">{timeAgoShort(msg.created_at)}</span>
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">{msg.content}</p>
+              <p
+                className="text-sm text-slate-600 dark:text-slate-300 mt-0.5"
+                dangerouslySetInnerHTML={{ __html: formatMentions(msg.content) }}
+              />
             </div>
           </div>
         ))}
@@ -133,9 +161,10 @@ function ChannelDetail({ channelId, channelName, onBack }: { channelId: string; 
         <button
           onClick={handleSend}
           disabled={!draft.trim() || sendMsg.isPending}
-          className="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white transition-colors"
+          aria-label="Send message"
+          className="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
-          <Send className="w-4 h-4" />
+          <Send className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -185,6 +214,59 @@ function DMList() {
   )
 }
 
+function MentionsPanel() {
+  const { data: mentions = [], isLoading } = useUnreadMentions()
+  const markRead = useMarkMentionRead()
+  const markAll = useMarkAllMentionsRead()
+
+  if (isLoading) return <TableSkeleton rows={3} />
+
+  if (mentions.length === 0) {
+    return (
+      <div className="py-10 text-center">
+        <AtSign className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">No unread mentions</p>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 dark:border-slate-700">
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{mentions.length} unread mention{mentions.length !== 1 ? 's' : ''}</span>
+        <button
+          onClick={() => markAll.mutate()}
+          disabled={markAll.isPending}
+          className="text-xs text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1"
+        >
+          <CheckCheck className="w-3 h-3" /> Mark all read
+        </button>
+      </div>
+      <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
+        {mentions.map((m: any) => (
+          <div
+            key={m.id}
+            className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer"
+            onClick={() => markRead.mutate(m.id)}
+          >
+            <div className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center shrink-0 text-[10px] font-bold text-brand-600 dark:text-brand-400">
+              {initials(m.mentioner?.full_name ?? 'U')}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-slate-700 dark:text-slate-300">
+                <span className="font-semibold">{m.mentioner?.full_name ?? 'Someone'}</span>
+                {' mentioned you in '}
+                <span className="font-semibold">#{m.channel?.name ?? 'channel'}</span>
+              </p>
+              <span className="text-[10px] text-slate-400">{timeAgoShort(m.created_at)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function AnnouncementList() {
   return (
     <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
@@ -220,6 +302,7 @@ function AnnouncementList() {
 }
 
 export function InboxPage() {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('channels')
   const [search, setSearch] = useState('')
   const [selectedChannel, setSelectedChannel] = useState<{ id: string; name: string } | null>(null)
@@ -237,14 +320,15 @@ export function InboxPage() {
 
   return (
     <>
-      <Header title="Inbox" subtitle="Team channels, direct messages and announcements" />
+      <Header title={t('nav.inbox')} subtitle={t('inbox.subtitle')} />
 
       <main className="p-4 md:p-6 space-y-4">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
           <input
             type="text"
-            placeholder="Search messages…"
+            placeholder={t('inbox.searchMessages')}
+            aria-label={t('inbox.searchMessages')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700
@@ -253,23 +337,25 @@ export function InboxPage() {
           />
         </div>
 
-        <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-          {TABS.map(t => {
-            const Icon = t.icon
-            const active = tab === t.key
+        <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" role="tablist" aria-label="Inbox sections">
+          {TAB_KEYS.map(tk => {
+            const Icon = tk.icon
+            const active = tab === tk.key
             return (
               <button
-                key={t.key}
-                onClick={() => { setTab(t.key); setSelectedChannel(null) }}
+                key={tk.key}
+                role="tab"
+                aria-selected={active}
+                onClick={() => { setTab(tk.key); setSelectedChannel(null) }}
                 className={cn(
-                  'flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-colors',
+                  'flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500',
                   active
                     ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-sm'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300',
                 )}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t.label}</span>
+                <span className="hidden sm:inline">{t(tk.i18nKey)}</span>
               </button>
             )
           })}
@@ -283,25 +369,27 @@ export function InboxPage() {
             <ChannelDetail channelId={selectedChannel.id} channelName={selectedChannel.name} onBack={() => setSelectedChannel(null)} />
           )}
           {tab === 'dms' && <DMList />}
+          {tab === 'mentions' && <MentionsPanel />}
           {tab === 'announcements' && <AnnouncementList />}
         </div>
 
         {/* New channel modal */}
         {showNewChannel && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-labelledby="new-channel-title">
             <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm shadow-xl">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">Create Channel</h3>
+              <h3 id="new-channel-title" className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">{t('inbox.createChannel')}</h3>
               <input
                 autoFocus
                 value={newChannelName}
                 onChange={e => setNewChannelName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleCreateChannel() }}
                 placeholder="e.g. logistics"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                aria-label="Channel name"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
               />
               <div className="flex gap-2 mt-4 justify-end">
-                <button onClick={() => { setShowNewChannel(false); setNewChannelName('') }} className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400">Cancel</button>
-                <button onClick={handleCreateChannel} disabled={!newChannelName.trim() || createChannel.isPending} className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50">Create</button>
+                <button onClick={() => { setShowNewChannel(false); setNewChannelName('') }} className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-lg">{t('common.cancel')}</button>
+                <button onClick={handleCreateChannel} disabled={!newChannelName.trim() || createChannel.isPending} className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-brand-500">{t('common.create')}</button>
               </div>
             </div>
           </div>
@@ -310,11 +398,12 @@ export function InboxPage() {
         {/* Compose FAB */}
         <button
           onClick={() => { if (tab === 'channels') setShowNewChannel(true) }}
-          className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/30 flex items-center justify-center transition-colors"
+          aria-label={tab === 'announcements' ? 'Send announcement' : 'Create new'}
+          className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/30 flex items-center justify-center transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
         >
           {tab === 'announcements'
-            ? <Send className="w-5 h-5" />
-            : <Plus className="w-6 h-6" />
+            ? <Send className="w-5 h-5" aria-hidden="true" />
+            : <Plus className="w-6 h-6" aria-hidden="true" />
           }
         </button>
       </main>

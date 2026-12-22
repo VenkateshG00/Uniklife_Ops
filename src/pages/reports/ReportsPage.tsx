@@ -1,10 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useState, useMemo, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Header } from '../../components/layout/Header'
 import { cn, formatDate, readinessPctColor, readinessPctBarColor, timeAgo } from '../../lib/utils'
 import { useEventReadiness, useIssueItems, useCategoryBreakdown, useShortageSummary } from '../../hooks/useReports'
 import { Loader2, BarChart3, AlertTriangle, CheckCircle2, Layers, Package, TrendingUp, ChevronRight } from 'lucide-react'
 import { PriorityBadge, ShortageStatusBadge } from '../../components/ui/Badge'
+import { ExportButton } from '../../components/ExportButton'
+import type { ExportColumn } from '../../lib/export'
 import type { Priority, ShortageStatus } from '../../types'
 
 import { AnalyticsTab } from './AnalyticsTab'
@@ -30,6 +32,38 @@ export function ReportsPage() {
   const { data: shortages  = [], isLoading: loadingS } = useShortageSummary()
 
   const pendingShortageCount = (shortages as any[]).filter(s => s.status === 'pending').length
+
+  const readinessColumns: ExportColumn[] = useMemo(() => [
+    { key: 'event_title', label: 'Event' },
+    { key: 'venue_name', label: 'Venue' },
+    { key: 'event_date', label: 'Date' },
+    { key: 'phase', label: 'Phase' },
+    { key: 'total_items', label: 'Total Items' },
+    { key: 'done_items', label: 'Done Items' },
+    { key: 'issue_items', label: 'Issues' },
+    { key: 'pending_shortages', label: 'Shortages' },
+    { key: 'readiness_pct', label: 'Readiness %' },
+  ], [])
+
+  const issueColumns: ExportColumn[] = useMemo(() => [
+    { key: 'item_name', label: 'Item' },
+    { key: 'category_name', label: 'Category' },
+    { key: 'priority', label: 'Priority' },
+    { key: 'status_note', label: 'Note' },
+    { key: 'event_title', label: 'Event' },
+    { key: 'event_date', label: 'Date' },
+  ], [])
+
+  const shortageColumns: ExportColumn[] = useMemo(() => [
+    { key: 'item_name', label: 'Item' },
+    { key: 'event_title', label: 'Event' },
+    { key: 'priority', label: 'Priority' },
+    { key: 'additional_qty_requested', label: 'Qty Requested' },
+    { key: 'approved_qty', label: 'Approved Qty' },
+    { key: 'status', label: 'Status' },
+    { key: 'requester_name', label: 'Requester' },
+    { key: 'review_notes', label: 'Notes' },
+  ], [])
 
   const tabs: { key: Tab; label: string; icon: ReactNode; count?: number; alertCount?: number }[] = [
     { key: 'readiness',  label: 'Event Readiness',    icon: <BarChart3     className="w-4 h-4" />, count: readiness.length },
@@ -115,6 +149,23 @@ export function ReportsPage() {
             </button>
           ))}
         </div>
+
+        {/* Export button per tab */}
+        {tab === 'readiness' && readiness.length > 0 && (
+          <div className="flex justify-end">
+            <ExportButton data={readiness} columns={readinessColumns} filename="event-readiness" />
+          </div>
+        )}
+        {tab === 'issues' && issues.length > 0 && (
+          <div className="flex justify-end">
+            <ExportButton data={issues} columns={issueColumns} filename="issue-tracker" />
+          </div>
+        )}
+        {tab === 'shortages' && shortages.length > 0 && (
+          <div className="flex justify-end">
+            <ExportButton data={shortages} columns={shortageColumns} filename="shortage-summary" />
+          </div>
+        )}
 
         {/* Tab: Event Readiness */}
         {tab === 'readiness' && (

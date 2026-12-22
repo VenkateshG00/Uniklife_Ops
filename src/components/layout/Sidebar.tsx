@@ -10,6 +10,7 @@ import { useOrganization } from '../../hooks/useOrganization'
 import { useShortagesByOrg } from '../../hooks/useShortages'
 import { hasRole, ADMIN_ROLES, ALL_ROLES, type UserRole } from '../../lib/rbac'
 import { cn } from '../../lib/utils'
+import { LanguageSwitcher } from '../LanguageSwitcher'
 
 interface NavItem {
   to: string
@@ -147,6 +148,7 @@ export function Sidebar() {
         {visible(bottomNav).map(item => (
           <RailItem key={item.to} item={item} badgeCount={0} />
         ))}
+        <LanguageSwitcher />
       </nav>
     </aside>
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   GraduationCap, Award, BookOpen, Library, Play, CheckCircle2, Clock,
   AlertTriangle, Search, FileText, Video, Download, ChevronRight, Plus,
@@ -6,6 +6,8 @@ import {
 import { Header } from '../../components/layout/Header'
 import { cn } from '../../lib/utils'
 import { TableSkeleton } from '../../components/ui/Skeleton'
+import { ExportButton } from '../../components/ExportButton'
+import type { ExportColumn } from '../../lib/export'
 import { useCourses, useMyEnrollments, useMyCertifications, useEnrollInCourse, useCreateCourse } from '../../hooks/useLms'
 import { useRole } from '../../hooks/useRole'
 import toast from 'react-hot-toast'
@@ -79,6 +81,21 @@ export function LmsPage() {
 
   const enrolledCourseIds = new Set((enrollments as any[]).map((e: any) => e.course_id))
 
+  const certColumns: ExportColumn[] = useMemo(() => [
+    { key: 'title', label: 'Certification' },
+    { key: 'courses.title', label: 'Course' },
+    { key: 'status', label: 'Status' },
+    { key: 'issued_at', label: 'Issued' },
+    { key: 'expires_at', label: 'Expires' },
+  ], [])
+
+  const courseColumns: ExportColumn[] = useMemo(() => [
+    { key: 'title', label: 'Course' },
+    { key: 'description', label: 'Description' },
+    { key: 'category', label: 'Category' },
+    { key: 'duration_hours', label: 'Duration (hrs)' },
+  ], [])
+
   const filteredLib = LIBRARY_ITEMS.filter(item => {
     if (libCategory !== 'all' && item.category !== libCategory) return false
     if (libSearch && !item.title.toLowerCase().includes(libSearch.toLowerCase())) return false
@@ -100,21 +117,23 @@ export function LmsPage() {
       <main className="p-4 md:p-6 space-y-6">
         {/* Tabs */}
         <div className="flex items-center gap-2">
-          <div className="flex gap-1 overflow-x-auto pb-1 flex-1">
+          <div className="flex gap-1 overflow-x-auto pb-1 flex-1" role="tablist" aria-label="LMS sections">
             {TABS.map(t => {
               const Icon = t.icon
               return (
                 <button
                   key={t.key}
+                  role="tab"
+                  aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
                   className={cn(
-                    'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors',
+                    'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500',
                     tab === t.key
                       ? 'bg-brand-600 text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50',
                   )}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4" aria-hidden="true" />
                   {t.label}
                 </button>
               )
@@ -127,19 +146,31 @@ export function LmsPage() {
           )}
         </div>
 
+        {/* Export buttons */}
+        {tab === 'certifications' && (certifications as unknown[]).length > 0 && (
+          <div className="flex justify-end">
+            <ExportButton data={certifications} columns={certColumns} filename="certifications" />
+          </div>
+        )}
+        {tab === 'courses' && (enrollments as unknown[]).length > 0 && (
+          <div className="flex justify-end">
+            <ExportButton data={courses} columns={courseColumns} filename="courses" />
+          </div>
+        )}
+
         {/* Add Course Modal */}
         {showAddCourse && (
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">New Course</h3>
-            <input placeholder="Course title" value={newCourse.title} onChange={e => setNewCourse(c => ({ ...c, title: e.target.value }))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400" />
-            <input placeholder="Description" value={newCourse.description} onChange={e => setNewCourse(c => ({ ...c, description: e.target.value }))}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400" />
+            <input placeholder="Course title" aria-label="Course title" value={newCourse.title} onChange={e => setNewCourse(c => ({ ...c, title: e.target.value }))}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <input placeholder="Description" aria-label="Course description" value={newCourse.description} onChange={e => setNewCourse(c => ({ ...c, description: e.target.value }))}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500" />
             <div className="flex gap-3">
-              <input placeholder="Category" value={newCourse.category} onChange={e => setNewCourse(c => ({ ...c, category: e.target.value }))}
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400" />
-              <input type="number" placeholder="Hours" value={newCourse.duration_hours || ''} onChange={e => setNewCourse(c => ({ ...c, duration_hours: Number(e.target.value) }))}
-                className="w-24 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400" />
+              <input placeholder="Category" aria-label="Course category" value={newCourse.category} onChange={e => setNewCourse(c => ({ ...c, category: e.target.value }))}
+                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <input type="number" placeholder="Hours" aria-label="Duration in hours" value={newCourse.duration_hours || ''} onChange={e => setNewCourse(c => ({ ...c, duration_hours: Number(e.target.value) }))}
+                className="w-24 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500" />
             </div>
             <div className="flex gap-2 justify-end">
               <button onClick={() => setShowAddCourse(false)} className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl">Cancel</button>
@@ -157,7 +188,7 @@ export function LmsPage() {
             <div className="text-center py-16">
               <GraduationCap className="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
               <p className="text-sm text-slate-500 dark:text-slate-400">No courses enrolled yet</p>
-              <p className="text-xs text-slate-400 mt-1">Browse the Library tab to find courses</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Browse the Library tab to find courses</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -220,7 +251,7 @@ export function LmsPage() {
             <div className="text-center py-16">
               <Award className="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
               <p className="text-sm text-slate-500 dark:text-slate-400">No certifications yet</p>
-              <p className="text-xs text-slate-400 mt-1">Complete courses to earn certifications</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Complete courses to earn certifications</p>
             </div>
           ) : (
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 overflow-hidden">
@@ -324,10 +355,11 @@ export function LmsPage() {
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">Resources</h3>
               <div className="flex flex-col sm:flex-row gap-3 mb-3">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
                   <input
                     type="text"
                     placeholder="Search resources…"
+                    aria-label="Search resources"
                     value={libSearch}
                     onChange={e => setLibSearch(e.target.value)}
                     className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -361,7 +393,9 @@ export function LmsPage() {
                         <p className="text-xs text-slate-400 dark:text-slate-500">{item.format} · {item.size} · Updated {item.updated}</p>
                       </div>
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 shrink-0">{item.format}</span>
-                      <Download className="w-4 h-4 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors shrink-0 cursor-pointer" />
+                      <button aria-label={`Download ${item.title}`} className="focus:outline-none focus:ring-2 focus:ring-brand-500 rounded">
+                        <Download className="w-4 h-4 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors shrink-0 cursor-pointer" aria-hidden="true" />
+                      </button>
                     </div>
                   )
                 })}

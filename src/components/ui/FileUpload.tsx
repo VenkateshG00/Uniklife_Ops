@@ -68,12 +68,16 @@ export function FileUpload({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label="Upload file — drop files here or click to browse"
       onDragOver={e => { e.preventDefault(); setDragOver(true) }}
       onDragLeave={() => setDragOver(false)}
       onDrop={onDrop}
       onClick={() => inputRef.current?.click()}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click() } }}
       className={cn(
-        'relative cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-colors',
+        'relative cursor-pointer rounded-xl border-2 border-dashed p-6 text-center transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500',
         dragOver
           ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/20'
           : 'border-slate-300 dark:border-slate-600 hover:border-brand-400 dark:hover:border-brand-500',
@@ -87,6 +91,8 @@ export function FileUpload({
         accept={accept}
         onChange={onChange}
         className="hidden"
+        aria-label="Choose file to upload"
+        tabIndex={-1}
       />
 
       {uploading ? (

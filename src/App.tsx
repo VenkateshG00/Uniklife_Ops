@@ -7,6 +7,7 @@ import { useAuthStore } from './stores/authStore'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ModuleErrorBoundary } from './components/ModuleErrorBoundary'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
+import { ErrorLogPanel } from './components/ErrorLogPanel'
 import { useRecurrenceExecutor } from './hooks/useRecurrenceExecutor'
 import { useOfflineSync } from './hooks/useOfflineSync'
 import { RoleGuard } from './components/RoleGuard'
@@ -239,6 +240,7 @@ export default function App() {
         }}
       />
       <PwaUpdatePrompt />
+      <ErrorLogPanel />
     </QueryClientProvider>
     </ErrorBoundary>
   )
