@@ -46,9 +46,12 @@ const CareersApplyPage       = React.lazy(() => import('./pages/careers/CareersA
 const SettingsPage          = React.lazy(() => import('./pages/settings/SettingsPage').then(m => ({ default: m.SettingsPage })))
 const TemplatesPage         = React.lazy(() => import('./pages/templates/TemplatesPage').then(m => ({ default: m.TemplatesPage })))
 const VendorsPage           = React.lazy(() => import('./pages/vendors/VendorsPage').then(m => ({ default: m.VendorsPage })))
+const DocsPage              = React.lazy(() => import('./pages/docs/DocsPage').then(m => ({ default: m.DocsPage })))
 const ReportsPage           = React.lazy(() => import('./pages/reports/ReportsPage').then(m => ({ default: m.ReportsPage })))
 const ProgramHistoryPage    = React.lazy(() => import('./pages/reports/ProgramHistoryPage').then(m => ({ default: m.ProgramHistoryPage })))
 const ShortagesPage         = React.lazy(() => import('./pages/shortages/ShortagesPage').then(m => ({ default: m.ShortagesPage })))
+const InboxPage             = React.lazy(() => import('./pages/inbox/InboxPage').then(m => ({ default: m.InboxPage })))
+const LmsPage               = React.lazy(() => import('./pages/lms/LmsPage').then(m => ({ default: m.LmsPage })))
 
 // Tasks module — second-level nav + its pages
 const TasksLayout           = React.lazy(() => import('./pages/tasks/TasksLayout').then(m => ({ default: m.TasksLayout })))
@@ -207,10 +210,10 @@ export default function App() {
                 Redesign, Dark Mode, Kanban Board, Global Search) are done;
                 these pick up the numbering from 5. */}
             <Route path="calendar" element={<ModuleErrorBoundary module="Calendar"><CalendarPage /></ModuleErrorBoundary>} />
-            <Route path="inbox"    element={<PlaceholderPage title="Inbox"    subtitle="Team channels and direct messages, with message-to-task." phase="Phase 6" />} />
-            <Route path="docs"     element={<PlaceholderPage title="Docs"     subtitle="Shared documents and runbooks for your events." phase="Phase 7" />} />
+            <Route path="inbox"    element={<ModuleErrorBoundary module="Inbox"><InboxPage /></ModuleErrorBoundary>} />
+            <Route path="docs"     element={<ModuleErrorBoundary module="Docs"><DocsPage /></ModuleErrorBoundary>} />
             <Route path="hrms"     element={<ModuleErrorBoundary module="HRMS"><HrmsPage /></ModuleErrorBoundary>} />
-            <Route path="lms"      element={<PlaceholderPage title="LMS"      subtitle="Crew training, briefings and certifications." phase="Phase 9" />} />
+            <Route path="lms"      element={<ModuleErrorBoundary module="LMS"><LmsPage /></ModuleErrorBoundary>} />
             <Route path="masters"  element={<ModuleErrorBoundary module="Masters"><MastersPage /></ModuleErrorBoundary>} />
             <Route path="support"  element={<PlaceholderPage title="Support"  subtitle="Help articles and contact options." phase="Phase 10" />} />
           </Route>
