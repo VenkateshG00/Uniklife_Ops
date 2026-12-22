@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { format, isToday, isTomorrow, isThisWeek, parseISO } from 'date-fns'
 import { cn } from '../../lib/utils'
+import { TaskGanttView } from './TaskGanttView'
 import { useUpdateTaskStatus, useCreateTaskFromOrg, useUpdateTaskFromOrg, useClaimTask, useReleaseTask } from '../../hooks/useTasks'
 import { useAuthStore } from '../../stores/authStore'
 import { useMyFollowedTasks, useToggleFollowTask } from '../../hooks/useTaskContent'
@@ -529,21 +530,26 @@ export function TaskListView({
           />
         )}
 
-        {/* Still unbuilt */}
-        {viewMode !== 'list' && viewMode !== 'board' ? (
+        {/* Timeline / Gantt */}
+        {viewMode === 'timeline' && (
+          <TaskGanttView
+            tasks={filtered}
+            isLoading={isLoading}
+            onOpenTask={t => onOpenTask?.(t as any)}
+          />
+        )}
+
+        {/* Calendar — still unbuilt */}
+        {viewMode === 'calendar' && (
           <div className="bg-white rounded-2xl border border-slate-200 dark:bg-slate-800 dark:border-slate-700 p-16 text-center">
-            {(() => {
-              const m = VIEW_MODES.find(v => v.id === viewMode)!
-              return (
-                <>
-                  <m.icon className="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
-                  <p className="font-semibold text-slate-700 dark:text-slate-200">{m.label} view</p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Coming in a later phase.</p>
-                </>
-              )
-            })()}
+            <CalendarDays className="w-10 h-10 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+            <p className="font-semibold text-slate-700 dark:text-slate-200">Calendar view</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Coming in a later phase.</p>
           </div>
-        ) : viewMode === 'board' ? null : (
+        )}
+
+        {viewMode !== 'list' && viewMode !== 'board' && viewMode !== 'timeline' && viewMode !== 'calendar' ? null
+        : viewMode === 'board' || viewMode === 'timeline' || viewMode === 'calendar' ? null : (
           <>
             {/* e) Inline add */}
             {showAddTask && (
