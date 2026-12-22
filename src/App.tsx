@@ -22,7 +22,7 @@ import { JoinPage }  from './pages/join/JoinPage'
 // Eager: pages needed immediately
 import { DashboardPage }           from './pages/dashboard/DashboardPage'
 import { CreateOperationPlanModal }from './pages/operations/CreateOperationPlanModal'
-import { PlaceholderPage }         from './pages/PlaceholderPage'
+
 
 // Lazy-loaded pages
 const MastersPage           = React.lazy(() => import('./pages/masters/MastersPage').then(m => ({ default: m.MastersPage })))
@@ -52,6 +52,7 @@ const ProgramHistoryPage    = React.lazy(() => import('./pages/reports/ProgramHi
 const ShortagesPage         = React.lazy(() => import('./pages/shortages/ShortagesPage').then(m => ({ default: m.ShortagesPage })))
 const InboxPage             = React.lazy(() => import('./pages/inbox/InboxPage').then(m => ({ default: m.InboxPage })))
 const LmsPage               = React.lazy(() => import('./pages/lms/LmsPage').then(m => ({ default: m.LmsPage })))
+const SupportPage           = React.lazy(() => import('./pages/support/SupportPage').then(m => ({ default: m.SupportPage })))
 
 // Tasks module — second-level nav + its pages
 const TasksLayout           = React.lazy(() => import('./pages/tasks/TasksLayout').then(m => ({ default: m.TasksLayout })))
@@ -215,7 +216,7 @@ export default function App() {
             <Route path="hrms"     element={<ModuleErrorBoundary module="HRMS"><HrmsPage /></ModuleErrorBoundary>} />
             <Route path="lms"      element={<ModuleErrorBoundary module="LMS"><LmsPage /></ModuleErrorBoundary>} />
             <Route path="masters"  element={<ModuleErrorBoundary module="Masters"><MastersPage /></ModuleErrorBoundary>} />
-            <Route path="support"  element={<PlaceholderPage title="Support"  subtitle="Help articles and contact options." phase="Phase 10" />} />
+            <Route path="support"  element={<ModuleErrorBoundary module="Support"><SupportPage /></ModuleErrorBoundary>} />
           </Route>
 
           {/* 404 */}

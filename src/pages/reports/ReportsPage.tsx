@@ -7,7 +7,9 @@ import { Loader2, BarChart3, AlertTriangle, CheckCircle2, Layers, Package, Trend
 import { PriorityBadge, ShortageStatusBadge } from '../../components/ui/Badge'
 import type { Priority, ShortageStatus } from '../../types'
 
-type Tab = 'readiness' | 'issues' | 'categories' | 'shortages'
+import { AnalyticsTab } from './AnalyticsTab'
+
+type Tab = 'readiness' | 'issues' | 'categories' | 'shortages' | 'analytics'
 
 const phaseLabel: Record<string, string> = {
   planning: 'Planning', preparation: 'Preparation', dispatch: 'Dispatch',
@@ -34,6 +36,7 @@ export function ReportsPage() {
     { key: 'issues',     label: 'Issue Tracker',      icon: <AlertTriangle className="w-4 h-4" />, count: issues.length },
     { key: 'shortages',  label: 'Shortages',          icon: <Package       className="w-4 h-4" />, count: shortages.length, alertCount: pendingShortageCount },
     { key: 'categories', label: 'By Category',        icon: <Layers        className="w-4 h-4" /> },
+    { key: 'analytics',  label: 'Analytics',          icon: <TrendingUp    className="w-4 h-4" /> },
   ]
 
   return (
@@ -370,6 +373,10 @@ export function ReportsPage() {
               ))
             )}
           </div>
+        )}
+        {/* Tab: Analytics */}
+        {tab === 'analytics' && (
+          <AnalyticsTab readiness={readiness} issues={issues} categories={categories} />
         )}
       </main>
     </>

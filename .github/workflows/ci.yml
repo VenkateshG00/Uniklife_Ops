@@ -1,4 +1,4 @@
-# CI pipeline: lint, type-check, test, and build on every push/PR to main.
+# CI pipeline: lint, type-check, test, build, and post-build checks on every push/PR to main.
 name: CI
 
 on:
@@ -20,6 +20,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -43,3 +44,37 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Bundle size check
+        run: |
+          MAIN=$(find dist/assets -name 'index-*.js' ! -name '*.map' | head -1)
+          if [ -z "$MAIN" ]; then echo "No main bundle found"; exit 1; fi
+          SIZE=$(stat -c%s "$MAIN" 2>/dev/null || stat -f%z "$MAIN")
+          SIZE_KB=$((SIZE / 1024))
+          echo "Main bundle: ${SIZE_KB}KB ($MAIN)"
+          echo "### Bundle Size" >> "$GITHUB_STEP_SUMMARY"
+          echo "Main chunk: **${SIZE_KB}KB**" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SIZE_KB" -gt 400 ]; then
+            echo "::error::Main bundle ${SIZE_KB}KB exceeds 400KB limit"
+            exit 1
+          elif [ "$SIZE_KB" -gt 350 ]; then
+            echo "::warning::Main bundle ${SIZE_KB}KB is approaching 400KB limit"
+          fi
+
+      - name: Migration summary
+        run: |
+          COUNT=$(find supabase/migrations -name '*.sql' | wc -l | tr -d ' ')
+          LATEST=$(ls -1 supabase/migrations/*.sql | sort | tail -1 | xargs basename)
+          echo "### Migrations" >> "$GITHUB_STEP_SUMMARY"
+          echo "Total: **${COUNT}** | Latest: \`${LATEST}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # --- Lighthouse CI (planned, not yet enabled) ---
+      # - name: Lighthouse CI
+      #   uses: treosh/lighthouse-ci-action@v12
+      #   with:
+      #     urls: http://localhost:4173/
+      #     uploadArtifacts: true
+      #     temporaryPublicStorage: true
+      #     configPath: .lighthouserc.json
+      #   env:
+      #     LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_TOKEN }}

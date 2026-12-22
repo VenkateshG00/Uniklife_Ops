@@ -1,0 +1,106 @@
+# PR preview: runs the full pipeline and posts a build summary comment.
+name: PR Preview
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  preview:
+    name: Build & Report
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            node-modules-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npx oxlint
+
+      - name: Type Check
+        run: npx tsc -b --noEmit
+
+      - name: Test
+        run: npm run test:ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Collect build stats
+        id: stats
+        run: |
+          MAIN=$(find dist/assets -name 'index-*.js' ! -name '*.map' | head -1)
+          SIZE_KB=0
+          if [ -n "$MAIN" ]; then
+            SIZE=$(stat -c%s "$MAIN" 2>/dev/null || stat -f%z "$MAIN")
+            SIZE_KB=$((SIZE / 1024))
+          fi
+          TOTAL_JS=$(find dist/assets -name '*.js' ! -name '*.map' -exec stat -c%s {} + 2>/dev/null | awk '{s+=$1}END{printf "%d", s/1024}' || find dist/assets -name '*.js' ! -name '*.map' -exec stat -f%z {} + | awk '{s+=$1}END{printf "%d", s/1024}')
+          CHUNKS=$(find dist/assets -name '*.js' ! -name '*.map' | wc -l | tr -d ' ')
+          MIGRATIONS=$(find supabase/migrations -name '*.sql' | wc -l | tr -d ' ')
+          echo "main_kb=$SIZE_KB" >> "$GITHUB_OUTPUT"
+          echo "total_kb=$TOTAL_JS" >> "$GITHUB_OUTPUT"
+          echo "chunks=$CHUNKS" >> "$GITHUB_OUTPUT"
+          echo "migrations=$MIGRATIONS" >> "$GITHUB_OUTPUT"
+
+      - name: Comment on PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const mainKb = '${{ steps.stats.outputs.main_kb }}';
+            const totalKb = '${{ steps.stats.outputs.total_kb }}';
+            const chunks = '${{ steps.stats.outputs.chunks }}';
+            const migrations = '${{ steps.stats.outputs.migrations }}';
+            const status = Number(mainKb) > 400 ? '🔴' : Number(mainKb) > 350 ? '🟡' : '🟢';
+            const body = [
+              '## Build Preview',
+              '',
+              '| Metric | Value |',
+              '|--------|-------|',
+              `| Main bundle | ${status} **${mainKb}KB** |`,
+              `| Total JS | ${totalKb}KB |`,
+              `| JS chunks | ${chunks} |`,
+              `| Migrations | ${migrations} |`,
+              '',
+              '✅ Lint, type check, tests, and build all passed.',
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find(c => c.body?.startsWith('## Build Preview'));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

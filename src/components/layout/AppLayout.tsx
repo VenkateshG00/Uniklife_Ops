@@ -5,7 +5,10 @@ import { useRealtimeSync } from '../../hooks/useRealtimeSync'
 import { useCallback, useEffect, useState } from 'react'
 import { GlobalSearchModal } from '../search/GlobalSearchModal'
 import { KeyboardShortcutsDialog } from '../KeyboardShortcutsDialog'
+import { PwaInstallBanner } from '../PwaInstallBanner'
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts'
+import { useAppBadge } from '../../hooks/useAppBadge'
+import { useUnreadNotificationCount } from '../../hooks/useNotifications'
 
 export function AppLayout() {
   const {
@@ -26,6 +29,9 @@ export function AppLayout() {
   }, [])
 
   useKeyboardShortcuts({ onNewTask, onToggleHelp })
+
+  const { data: unreadCount = 0 } = useUnreadNotificationCount()
+  useAppBadge(unreadCount as number)
 
   // Close mobile sidebar on route change
   useEffect(() => {
@@ -111,6 +117,7 @@ export function AppLayout() {
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
       />
+      <PwaInstallBanner />
     </div>
   )
 }
