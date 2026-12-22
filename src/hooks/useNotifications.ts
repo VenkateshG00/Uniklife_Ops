@@ -92,7 +92,7 @@ export function useNotifications() {
               .eq('organization_id', orgId)
               .is('deleted_at', null)
               .eq('assigned_to_id', userId)
-              .in('status', ['todo', 'pending', 'in_progress'])
+              .in('status', ['pending', 'in_progress'])
               .gte('deadline', new Date().toISOString())
               .lte('deadline', new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())
               .limit(10)

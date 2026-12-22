@@ -170,6 +170,7 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
       setReminders.mutate(
         patch.reminders.map(r => ({
           kind: r.kind,
+          channel: 'in_app',
           offset_minutes: r.offsetMinutes ?? null,
           remind_at: r.remindAt ?? null,
         })),
