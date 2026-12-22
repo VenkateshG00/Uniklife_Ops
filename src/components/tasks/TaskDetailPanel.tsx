@@ -18,6 +18,7 @@ import { TaskAttachmentsSection } from './detail/TaskAttachmentsSection'
 import { TaskCommentsSection } from './detail/TaskCommentsSection'
 import { TaskActivitySection } from './detail/TaskActivitySection'
 import { TaskDependenciesSection } from './detail/TaskDependenciesSection'
+import { TaskTimeTrackingSection } from './detail/TaskTimeTrackingSection'
 import { useLogTaskActivity } from '../../hooks/useTaskActivity'
 
 function initials(name?: string | null) {
@@ -340,6 +341,8 @@ function TaskDetailBody({ task, taskId, onClose, onOpenTask, onRename }: BodyPro
       {!isSubtask && <TaskSubtasksSection taskId={taskId} onOpenTask={onOpenTask} />}
 
       <TaskDependenciesSection taskId={taskId} onOpenTask={onOpenTask} />
+
+      <TaskTimeTrackingSection taskId={taskId} />
 
       <TaskAttachmentsSection taskId={taskId} />
 
