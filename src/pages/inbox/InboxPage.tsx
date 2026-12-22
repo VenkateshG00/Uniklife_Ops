@@ -244,23 +244,26 @@ function MentionsPanel() {
       </div>
       <div className="divide-y divide-slate-100 dark:divide-slate-700/50">
         {mentions.map((m: any) => (
-          <div
+          <button
             key={m.id}
-            className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer"
+            type="button"
+            aria-label={`Mark mention from ${m.mentioner?.full_name ?? 'Someone'} in ${m.channel?.name ?? 'channel'} as read`}
+            disabled={markRead.isPending}
+            className="flex w-full text-left items-start gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50"
             onClick={() => markRead.mutate(m.id)}
           >
-            <div className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center shrink-0 text-[10px] font-bold text-brand-600 dark:text-brand-400">
+            <span className="w-7 h-7 rounded-full bg-brand-100 dark:bg-brand-900/40 flex items-center justify-center shrink-0 text-[10px] font-bold text-brand-600 dark:text-brand-400">
               {initials(m.mentioner?.full_name ?? 'U')}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-slate-700 dark:text-slate-300">
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-slate-700 dark:text-slate-300">
                 <span className="font-semibold">{m.mentioner?.full_name ?? 'Someone'}</span>
                 {' mentioned you in '}
                 <span className="font-semibold">#{m.channel?.name ?? 'channel'}</span>
-              </p>
+              </span>
               <span className="text-[10px] text-slate-400">{timeAgoShort(m.created_at)}</span>
-            </div>
-          </div>
+            </span>
+          </button>
         ))}
       </div>
     </div>

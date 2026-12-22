@@ -75,7 +75,7 @@ jobs:
       - name: E2E Tests
         if: env.RUN_E2E == 'true'
         run: |
-          npm run preview &
+          npm run preview -- --port 5173 --strictPort &
           sleep 3
           npx playwright test
           kill %1 || true
